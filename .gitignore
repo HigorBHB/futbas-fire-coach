@@ -1,0 +1,70 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+env/
+venv/
+.venv/
+ENV/
+env.bak/
+venv.bak/
+
+# Credenciais e Secrets (NUNCA COMMITAR!)
+*.json
+!package.json
+!package-lock.json
+!jogadores.json
+!perguntas.json
+!backups/
+!backups/**
+backups/**/auth-users.json
+credentials_oauth.json
+credentials_oauth_web.json
+client_secret*.json
+*.pem
+*.key
+futsal-*.json
+
+# IDEs
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Logs
+*.log
+logs/
+
+# Ambiente
+.env
+.env.local
+secrets.local
+firestore.txt
+
+# Pasta antiga na raiz com credenciais locais (não versionar)
+/sheets/
+
+# Firebase (opcional: não commitar config local; use firebase-config.example.js como modelo)
+legacy/js/firebase-config.local.js
+
+# FFmpeg extraído em mpeg/ (build Windows para Whisper local; não versionar)
+mpeg/
+
+# Build
+dist/
+build/
+*.egg-info/
+
+# Uploads (fotos de jogadores)
+# As fotos serão commitadas no repositório para persistência
+# Se NÃO quiser commitar, descomente a linha abaixo:
+# uploads/players/*
+# !uploads/players/.gitkeep

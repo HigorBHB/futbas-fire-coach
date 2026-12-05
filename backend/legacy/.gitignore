@@ -1,0 +1,37 @@
+# Credenciais do Google
+credentials.json
+credentials_oauth.json
+credentials_oauth_web.json
+client_secret*.json
+token.pickle
+config.py
+*.json
+!package.json
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+env/
+venv/
+.venv
+ENV/
+env.bak/
+venv.bak/
+
+# IDEs
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Uploads (fotos de jogadores)
+uploads/
+!uploads/.gitkeep

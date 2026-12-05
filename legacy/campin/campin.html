@@ -1,0 +1,3714 @@
+<!doctype html>
+<html lang="pt-br">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+  <title>Futsal – Controle de Jogo (Drag & Substituições)</title>
+  <script>
+    (function(){
+      var ua = navigator.userAgent || "";
+      var iOS = /iPad|iPhone|iPod/i.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+      if (!iOS) return;
+      document.documentElement.classList.add("is-ios");
+      var l = document.createElement("link");
+      l.rel = "stylesheet";
+      l.href = "campin-ios.css";
+      document.head.appendChild(l);
+    })();
+  </script>
+  <style>
+    :root{
+      --bg1:#070A12;
+      --bg2:#0B1224;
+      --card: rgba(255,255,255,.06);
+      --card2: rgba(255,255,255,.09);
+      --stroke: rgba(255,255,255,.14);
+      --text: rgba(255,255,255,.92);
+      --muted: rgba(255,255,255,.68);
+      --good: #34d399;
+      --warn: #fbbf24;
+      --bad:  #fb7185;
+      --accent:#60a5fa;
+      --accent2:#a78bfa;
+      --shadow: 0 18px 50px rgba(0,0,0,.45);
+      --radius: 18px;
+      --ring: 0 0 0 2px rgba(96,165,250,.25), 0 0 0 10px rgba(96,165,250,.07);
+      --font: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, "Apple Color Emoji","Segoe UI Emoji";
+    }
+
+    *{ box-sizing:border-box; }
+    html,body{ height:100%; }
+    body{
+      margin:0;
+      font-family: var(--font);
+      color: var(--text);
+      background:
+        radial-gradient(1200px 800px at 15% 15%, rgba(96,165,250,.18), transparent 60%),
+        radial-gradient(900px 650px at 85% 20%, rgba(167,139,250,.14), transparent 55%),
+        radial-gradient(900px 700px at 40% 95%, rgba(52,211,153,.10), transparent 55%),
+        linear-gradient(180deg, var(--bg1), var(--bg2));
+      overflow-x:hidden;
+    }
+
+    .app{
+      max-width: 100%;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 0;
+    }
+
+    .firstFold{
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      gap: 0;
+    }
+    .firstFold .mainActions{
+      padding-left: 14px;
+      padding-right: 14px;
+    }
+
+    /* ===== Encerrar (esq) | Voltar ao menu (centro) | Iniciar/Pausar (dir). Modo canhoto: inverte esq/dir ===== */
+    .mainActions{
+      display: grid;
+      grid-template-columns: auto 1fr auto;
+      align-items: center;
+      gap: 12px;
+      padding: 10px 0 6px;
+    }
+    .mainActionsLeft{ grid-column: 1; }
+    .mainActionsCenter{ grid-column: 2; display: flex; justify-content: center; min-width: 0; }
+    .mainActionsCenter .quickActions{
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      gap:8px;
+      flex-wrap:wrap;
+    }
+    .mainActionsRight{
+      grid-column: 3;
+      display: flex;
+      flex-direction: row;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .mainActions.mainActions--swapped .mainActionsLeft{ grid-column: 3; }
+    .mainActions.mainActions--swapped .mainActionsRight{ grid-column: 1; }
+    .mainActions .btnMain{
+      min-height: 48px;
+      padding: 10px 18px;
+      font-size: 15px;
+      border-radius: 14px;
+      border-width: 2px;
+      width: auto;
+      min-width: 0;
+      white-space: nowrap;
+    }
+    .mainActions .btnMain .ico{ width: 20px; height: 20px; }
+    .btnSoft{
+      min-height: 44px;
+      padding: 9px 14px;
+      border-radius: 12px;
+      font-size: 13px;
+      background: rgba(255,255,255,.07);
+      border:1px solid rgba(255,255,255,.18);
+    }
+    .mainActions #btnStartPause{
+      min-height: 88px;
+      padding: 22px 40px;
+      font-size: 23px;
+      border-radius: 20px;
+    }
+    .mainActions #btnStartPause .ico{ width: 40px; height: 40px; }
+    #btnStartPauseText{
+      transition: color .2s ease;
+    }
+    #btnStartPauseText.btnTimerLabel--play{ color: #4ade80; }
+    #btnStartPauseText.btnTimerLabel--pause{ color: #fb7185; }
+    .mainActions .btnFullscreen{
+      min-height: 48px;
+      padding: 10px 14px;
+      font-size: 13px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+    }
+    .mainActions .btnFullscreen .ico{ width: 20px; height: 20px; }
+    @media (max-width: 520px){
+      .mainActions .btnFullscreen .btnFsLabel{ display: none; }
+    }
+
+    .avatarBadgeWrap{
+      position: relative;
+      flex: 0 0 auto;
+      display: inline-block;
+    }
+    .yellowCardBadge{
+      position: absolute;
+      top: -3px;
+      right: -3px;
+      width: 12px;
+      height: 15px;
+      background: linear-gradient(180deg, #fde047, #ca8a04);
+      border-radius: 2px;
+      border: 1px solid rgba(0,0,0,.45);
+      box-shadow: 0 2px 5px rgba(0,0,0,.5);
+      z-index: 4;
+      pointer-events: none;
+    }
+    .reservasStrip .bolinha .avatarBadgeWrap .yellowCardBadge{
+      width: 13px;
+      height: 17px;
+      top: -4px;
+      right: -4px;
+    }
+
+    /* Toque longo na quadra: atalho cartão amarelo */
+    .fieldYellowShortcut{
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 8;
+      background: rgba(0,0,0,.58);
+      backdrop-filter: blur(4px);
+      -webkit-backdrop-filter: blur(4px);
+      padding: 4px;
+    }
+    .fieldYellowShortcutBtn{
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 8px 10px;
+      border-radius: 14px;
+      border: 2px solid rgba(253,224,71,.55);
+      background: rgba(0,0,0,.45);
+      color: #fef9c3;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: .02em;
+      text-align: center;
+      line-height: 1.15;
+      cursor: pointer;
+      max-width: 100%;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .fieldYellowShortcutBtn:active{
+      transform: scale(.97);
+    }
+    .fieldYellowShortcutCard{
+      display: block;
+      width: 22px;
+      height: 28px;
+      border-radius: 3px;
+      background: linear-gradient(180deg, #fde047, #ca8a04);
+      border: 2px solid rgba(0,0,0,.4);
+      box-shadow: 0 3px 10px rgba(0,0,0,.45);
+    }
+
+    header{
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:12px;
+    }
+
+    .brand{
+      display:flex;
+      align-items:center;
+      gap:12px;
+      padding: 10px 12px;
+      background: var(--card);
+      border: 1px solid var(--stroke);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(10px);
+    }
+    .logo{
+      width:40px;height:40px;border-radius:14px;
+      background:
+        radial-gradient(circle at 30% 30%, rgba(96,165,250,.9), transparent 55%),
+        radial-gradient(circle at 70% 70%, rgba(167,139,250,.9), transparent 55%),
+        linear-gradient(135deg, rgba(255,255,255,.12), rgba(255,255,255,.04));
+      border:1px solid rgba(255,255,255,.16);
+    }
+    .brand h1{
+      font-size: 14px;
+      margin:0;
+      letter-spacing:.2px;
+      line-height:1.2;
+    }
+    .brand p{ margin:0; font-size:12px; color: var(--muted); }
+
+    .topActions{
+      display:flex;
+      align-items:center;
+      gap:10px;
+      flex-wrap:wrap;
+      justify-content:flex-end;
+    }
+
+    .pill{
+      display:flex;
+      align-items:center;
+      gap:10px;
+      padding:10px 12px;
+      background: var(--card);
+      border: 1px solid var(--stroke);
+      border-radius: var(--radius);
+      backdrop-filter: blur(10px);
+      box-shadow: var(--shadow);
+      min-height: 44px;
+    }
+
+    .matchClock{
+      display:flex;
+      flex-direction:column;
+      gap:2px;
+      min-width: 150px;
+    }
+    .matchClock .big{
+      font-variant-numeric: tabular-nums;
+      font-size: 26px;
+      font-weight: 800;
+      letter-spacing:.4px;
+      transition: color .2s ease;
+    }
+    .matchClock .big.matchClock-big--running{ color: var(--good); }
+    .matchClock .big.matchClock-big--paused{ color: #f87171; }
+    .matchClock .big.matchClock-big--idle{ color: var(--text); }
+    .matchClock .small{
+      font-size: 12px;
+      color: var(--muted);
+      display:flex;
+      gap:10px;
+      align-items:center;
+    }
+    .dot{
+      width:8px;height:8px;border-radius:999px;
+      background: rgba(255,255,255,.25);
+    }
+    .dot.running{ background: var(--good); box-shadow: 0 0 0 6px rgba(52,211,153,.12); }
+    .dot.paused{ background: var(--warn); box-shadow: 0 0 0 6px rgba(251,191,36,.12); }
+    .dot.stopped{ background: rgba(255,255,255,.20); }
+
+    button{
+      appearance:none;
+      border:none;
+      border-radius: 14px;
+      padding: 10px 12px;
+      cursor:pointer;
+      font-weight: 650;
+      letter-spacing:.2px;
+      color: var(--text);
+      background: rgba(255,255,255,.08);
+      border:1px solid rgba(255,255,255,.16);
+      transition: transform .06s ease, background .15s ease, border-color .15s ease, opacity .15s ease;
+      display:inline-flex;
+      align-items:center;
+      gap:10px;
+      min-height: 44px;
+      user-select:none;
+    }
+    button:hover{ background: rgba(255,255,255,.11); border-color: rgba(255,255,255,.22); }
+    button:active{ transform: translateY(1px) scale(.99); }
+    button:disabled{ opacity:.45; cursor:not-allowed; }
+
+    .btnPrimary{
+      background: linear-gradient(135deg, rgba(96,165,250,.25), rgba(167,139,250,.25));
+      border-color: rgba(96,165,250,.30);
+    }
+    .btnPrimary:hover{ border-color: rgba(96,165,250,.45); }
+    .btnDanger{
+      background: linear-gradient(135deg, rgba(251,113,133,.22), rgba(251,191,36,.16));
+      border-color: rgba(251,113,133,.28);
+    }
+
+    /* 60% mapa / 40% banco + cronômetro */
+    .grid{
+      display: grid;
+      grid-template-columns: minmax(0, 60%) minmax(200px, 40%);
+      gap: 0;
+      flex: 1;
+      min-height: 0;
+    }
+    @media (max-width: 900px){
+      .grid{ grid-template-columns: minmax(0, 58%) minmax(180px, 42%); }
+    }
+
+    .grid > .panel:first-child{
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      border-radius: 0;
+      border-left: none;
+      border-top: none;
+    }
+
+    /* Coluna direita: reservas (ocupa toda a área até o fim da 1ª dobra) e cronômetro */
+    .rightColumn{
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      padding: 12px 14px 12px 12px;
+      background: var(--card);
+      border: 1px solid var(--stroke);
+      border-top: none;
+      border-right: none;
+      border-radius: 0 0 var(--radius) 0;
+      min-height: 0;
+      overflow: hidden;
+    }
+    .rightColumn .matchClock{
+      min-width: 0;
+    }
+    .rightColumn .matchClock .big{ font-size: 36px; }
+
+    .rightColumn .pill.matchClockPill{
+      position: relative;
+      border-color: rgba(96,165,250,.4);
+      box-shadow:
+        0 0 0 1px rgba(96,165,250,.5),
+        0 0 32px rgba(52,211,153,.4),
+        0 0 64px rgba(96,165,250,.25),
+        var(--shadow);
+      animation: matchClockGlow 2.5s ease-in-out infinite alternate;
+    }
+    @keyframes matchClockGlow{
+      from{
+        box-shadow:
+          0 0 0 1px rgba(96,165,250,.35),
+          0 0 24px rgba(52,211,153,.28),
+          0 0 48px rgba(96,165,250,.18),
+          var(--shadow);
+      }
+      to{
+        box-shadow:
+          0 0 0 2px rgba(52,211,153,.45),
+          0 0 40px rgba(52,211,153,.5),
+          0 0 80px rgba(96,165,250,.35),
+          var(--shadow);
+      }
+    }
+
+    /* Segunda dobra: logs e informações (rolagem da página para ver) */
+    .secondary{
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      padding: 20px 0 24px;
+      border-top: 1px solid rgba(255,255,255,.1);
+    }
+
+    @media (max-width: 980px){
+      .matchClock{ min-width: unset; }
+    }
+
+    .panel{
+      background: var(--card);
+      border: 1px solid var(--stroke);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(10px);
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+    }
+    .firstFold .panel{
+      overflow: hidden;
+    }
+
+    .panelHeader{
+      padding: 12px 14px;
+      border-bottom: 1px solid rgba(255,255,255,.10);
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:10px;
+    }
+    .panelHeader .title{
+      display:flex; flex-direction:column; gap:2px;
+    }
+    .panelHeader h2{ margin:0; font-size: 13px; letter-spacing:.2px; }
+    .panelHeader p{ margin:0; font-size:12px; color: var(--muted); }
+
+    /* Court – começa à esquerda sem margem */
+    .courtWrap{
+      position: relative;
+      flex: 1;
+      min-height: 0;
+      padding: 8px 6px 8px 0;
+      display: grid;
+      grid-template-rows: auto 1fr;
+      gap: 8px;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    /* Quadra: faixa externa azul (pista/lateral) + superfície marrom (madeira/sintético) */
+    .court{
+      position: relative;
+      width: 100%;
+      max-width: 100%;
+      justify-self: stretch;
+      min-height: 416px;
+      border-radius: 0 18px 18px 0;
+      overflow: hidden;
+      border: 1px solid rgba(255,255,255,.12);
+      box-shadow: inset 0 0 0 1px rgba(0,0,0,.25);
+      background: linear-gradient(180deg, #4eb8ea 0%, #5cc4f0 35%, #4aadde 100%);
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: none;
+    }
+    .court svg{
+      position:absolute; inset:0;
+      width:100%; height:100%;
+      opacity:.95;
+      z-index: 1;
+    }
+
+    /* On-court side (left half) – evita seleção de texto e rolagem ao arrastar */
+    .positions{
+      position:absolute;
+      inset: 0;
+      pointer-events:none;
+      user-select: none;
+      -webkit-user-select: none;
+      z-index: 2;
+    }
+
+    .posSlot{
+      pointer-events:auto;
+      user-select: none;
+      -webkit-user-select: none;
+      position:absolute;
+      width: 150px;
+      max-width: 34vw;
+      transform: translate(-50%, -50%);
+      display:flex;
+      flex-direction:column;
+      align-items:center;
+      gap:4px;
+    }
+
+    .slotRing{
+      position: relative;
+      user-select: none;
+      -webkit-user-select: none;
+      width: 128px; height: 128px;
+      border-radius: 999px;
+      border: 2px solid rgba(255,255,255,.4);
+      /* Preenchimento sólido para discernir bem o círculo e o jogador */
+      background: rgba(0,0,0,.45);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: box-shadow .15s ease, border-color .15s ease, background .15s ease;
+      overflow: hidden;
+    }
+    .slotRing.activeDrop{
+      box-shadow: var(--ring);
+      border-color: rgba(96,165,250,.7);
+      background: rgba(96,165,250,.25);
+    }
+
+    /* Placeholder "Arrastar aqui" preenche todo o círculo */
+    .slotRing .slotPlaceholder{
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: rgba(0,0,0,.5);
+      color: rgba(255,255,255,.85);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: .2px;
+      line-height: 1.2;
+      text-align: center;
+      padding: 8px;
+    }
+
+    /* Chip do jogador na quadra preenche 100% do círculo de demarcação */
+    .slotRing .playerChip.fieldChip{
+      position: relative;
+      width: 100%;
+      height: 100%;
+      min-width: 0;
+      border-radius: 999px;
+      padding: 6px 8px;
+      background: rgba(0,0,0,.55);
+      border: 2px solid rgba(255,255,255,.35);
+      box-shadow: 0 4px 16px rgba(0,0,0,.4);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      cursor: grab;
+      user-select: none;
+    }
+    .slotRing .playerChip.fieldChip .avatar{
+      width: 36px; height: 36px;
+      flex-shrink: 0;
+    }
+    .slotRing .playerChip.fieldChip .pname{
+      font-size: 11px;
+      max-width: none;
+      text-align: center;
+    }
+    .slotRing .playerChip.fieldChip .ptime,
+    .slotRing .playerChip.fieldChip .smallTimer{
+      font-size: 11px;
+    }
+    .slotRing .playerChip.fieldChip .smallTimer{
+      margin-top: 0;
+      padding: 2px 6px;
+    }
+
+    .posLabel{
+      font-size: 11px;
+      color: rgba(255,255,255,.8);
+      letter-spacing:.2px;
+    }
+
+    /* Player chip (banco / genérico) – evita seleção ao arrastar */
+    .playerChip{
+      width: 108px;
+      border-radius: 999px;
+      padding: 8px 10px;
+      background: rgba(0,0,0,.5);
+      border: 1px solid rgba(255,255,255,.25);
+      box-shadow: 0 10px 22px rgba(0,0,0,.26);
+      display:flex;
+      align-items:center;
+      gap:10px;
+      cursor: grab;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    .playerChip:active{ cursor:grabbing; }
+
+    .avatar{
+      width: 36px; height: 36px;
+      border-radius: 999px;
+      border:1px solid rgba(255,255,255,.3);
+      background: linear-gradient(135deg, rgba(96,165,250,.5), rgba(167,139,250,.5));
+      overflow:hidden;
+      flex: 0 0 auto;
+    }
+    .avatar img{ width:100%; height:100%; object-fit:cover; display:block; }
+
+    .pinfo{
+      min-width:0;
+      display:flex;
+      flex-direction:column;
+      gap:2px;
+    }
+    .pname{
+      font-size: 12px;
+      font-weight: 750;
+      line-height: 1.1;
+      white-space: nowrap;
+      overflow:hidden;
+      text-overflow: ellipsis;
+      max-width: 130px;
+    }
+    .ptime{
+      font-variant-numeric: tabular-nums;
+      font-size: 11px;
+      color: rgba(255,255,255,.85);
+    }
+    .smallTimer{
+      margin-top: 2px;
+      padding: 6px 10px;
+      border-radius: 999px;
+      border: 1px solid rgba(255,255,255,.2);
+      background: rgba(0,0,0,.3);
+      font-variant-numeric: tabular-nums;
+      font-size: 12px;
+      color: rgba(255,255,255,.9);
+    }
+
+    /* Reservas: área flexível; lista em grade — cada ficha usa a largura da célula (nome/tempo legíveis) */
+    .reservasStrip{
+      flex: 1;
+      min-height: 0;
+      padding: 8px 0 6px;
+      border-top: 1px solid rgba(255,255,255,.1);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: none;
+    }
+    .reservasStrip .bolinha{
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      width: 100%;
+      max-width: none;
+      box-sizing: border-box;
+      padding: 10px 12px 10px 10px;
+      border-radius: 20px;
+      background: rgba(0,0,0,.5);
+      border: 2px solid rgba(255,255,255,.3);
+      cursor: grab;
+      user-select: none;
+      min-height: 56px;
+      transition: box-shadow .15s ease, border-color .15s ease, transform .06s ease;
+    }
+    .reservasStrip .bolinha:hover{
+      background: rgba(0,0,0,.6);
+      border-color: rgba(255,255,255,.4);
+    }
+    .reservasStrip .bolinha:active{ cursor: grabbing; }
+    .reservasStrip .bolinha.selectMode{
+      border-color: rgba(96,165,250,.55);
+      box-shadow: var(--ring);
+    }
+    .reservasStrip .bolinha .bolinhaAvatar{
+      width: 50px;
+      height: 50px;
+      border-radius: 999px;
+      border: 1px solid rgba(255,255,255,.22);
+      background: linear-gradient(135deg, rgba(96,165,250,.35), rgba(167,139,250,.35));
+      overflow: hidden;
+      flex: 0 0 auto;
+    }
+    .reservasStrip .bolinha .bolinhaAvatar img{ width:100%; height:100%; object-fit:cover; display:block; }
+    .reservasStrip .bolinha .bolinhaInfo{
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      flex: 1 1 0;
+      min-width: 0;
+      justify-content: center;
+    }
+    .reservasStrip .bolinha .bolinhaName{
+      font-size: 13px;
+      font-weight: 750;
+      line-height: 1.25;
+      color: rgba(255,255,255,.95);
+      max-width: none;
+      overflow: hidden;
+      display: -webkit-box;
+      -webkit-box-orient: vertical;
+      -webkit-line-clamp: 2;
+      line-clamp: 2;
+      word-break: break-word;
+      overflow-wrap: anywhere;
+    }
+    .reservasStrip .bolinha .bolinhaTime{
+      font-variant-numeric: tabular-nums;
+      font-size: 14px;
+      font-weight: 650;
+      color: rgba(255,255,255,.88);
+      line-height: 1.25;
+      white-space: nowrap;
+      letter-spacing: 0.02em;
+    }
+
+    .hintBar{
+      display:flex;
+      gap:10px;
+      flex-wrap:wrap;
+      align-items:center;
+      justify-content:flex-start;
+    }
+    .teamDurationRow{
+      display:flex;
+      flex-wrap:wrap;
+      align-items:center;
+      gap:8px;
+      justify-content:space-between;
+      margin-bottom:6px;
+    }
+    .teamDurationRow .teamTag{
+      flex:1;
+      min-width:0;
+      font-size:11px;
+      font-weight:650;
+      color: rgba(255,255,255,.88);
+      white-space:nowrap;
+      overflow:hidden;
+      text-overflow:ellipsis;
+    }
+    .btnDurationMini{
+      flex-shrink:0;
+      font-size:11px;
+      font-weight:650;
+      padding:5px 10px;
+      border-radius:10px;
+      border:1px solid rgba(96,165,250,.35);
+      background: rgba(96,165,250,.12);
+      color: var(--text);
+      cursor:pointer;
+    }
+    .btnDurationMini:hover{ background: rgba(96,165,250,.2); }
+    .durationPop{
+      display:none;
+      padding:8px 0 10px;
+      margin-bottom:6px;
+      border-bottom:1px solid rgba(255,255,255,.1);
+    }
+    .durationPop.is-open{ display:block; }
+    .durationPop .durLab{
+      display:block;
+      font-size:11px;
+      color: var(--muted);
+      margin-bottom:4px;
+    }
+    .durationPop input[type="number"],
+    .durationPop select{
+      width:100%;
+      max-width:160px;
+      padding:8px 10px;
+      border-radius:12px;
+      font-size:13px;
+      font-weight:600;
+      font-variant-numeric: tabular-nums;
+      color: var(--text);
+      background: rgba(0,0,0,.35);
+      border:1px solid rgba(255,255,255,.2);
+    }
+    .durationPop select:disabled,
+    .durationPop #btnApplySyncElapsed:disabled{
+      opacity:.45;
+      cursor:not-allowed;
+    }
+    .durationPop .durRowFlex{
+      display:flex;
+      flex-wrap:wrap;
+      gap:10px;
+      align-items:flex-end;
+      margin-top:4px;
+    }
+    .durationPop .durField{ flex:1; min-width:130px; }
+    .playerPickCatRow{
+      display:flex;
+      flex-wrap:wrap;
+      gap:8px;
+      align-items:center;
+      margin-bottom:12px;
+    }
+    .playerPickCatRow .catLbl{
+      font-size:11px;
+      color:var(--muted);
+      width:100%;
+      margin-bottom:2px;
+    }
+    .durationPop .durHint{
+      margin:6px 0 0;
+      font-size:10px;
+      color: var(--muted);
+      line-height:1.35;
+    }
+    .periodRules{
+      display:flex;
+      flex-wrap:wrap;
+      gap:8px;
+      align-items:center;
+      margin-bottom:6px;
+    }
+    .periodRules .kbd{ font-size:10px; padding:4px 8px; transition: box-shadow .2s, border-color .2s, color .2s; }
+    .periodRules .kbd.kbd--activeHalf{
+      border-color: rgba(52,211,153,.75);
+      background: rgba(52,211,153,.16);
+      color: #4ade80;
+      font-weight: 800;
+      box-shadow: 0 0 14px rgba(52,211,153,.35);
+    }
+    .syncHalfTabRow{
+      display:flex;
+      flex-wrap:wrap;
+      gap:8px;
+      margin:8px 0 6px;
+    }
+    .syncHalfTab{
+      flex:1;
+      min-width:120px;
+      padding:8px 10px;
+      border-radius:12px;
+      font-size:12px;
+      font-weight:750;
+      cursor:pointer;
+      border:1px solid rgba(255,255,255,.22);
+      background: rgba(255,255,255,.06);
+      color: var(--muted);
+    }
+    .syncHalfTab:hover:not(:disabled){ background: rgba(255,255,255,.1); }
+    .syncHalfTab:disabled{
+      opacity:.35;
+      cursor:not-allowed;
+    }
+    .syncHalfTab.syncHalfTab--active{
+      border-color: rgba(52,211,153,.55);
+      background: rgba(52,211,153,.12);
+      color: #4ade80;
+      box-shadow: 0 0 12px rgba(52,211,153,.2);
+    }
+    /* Ícone do seletor de data/hora no setup (verde) */
+    input[type="datetime-local"]::-webkit-calendar-picker-indicator{
+      opacity:1;
+      filter: invert(64%) sepia(55%) saturate(450%) hue-rotate(92deg) brightness(98%) contrast(92%);
+      cursor:pointer;
+    }
+    .hint{
+      color: var(--muted);
+      font-size: 12px;
+      display:flex;
+      gap:10px;
+      align-items:center;
+    }
+    .kbd{
+      font-size: 11px;
+      padding: 5px 9px;
+      border-radius: 999px;
+      border: 1px solid rgba(255,255,255,.16);
+      background: rgba(255,255,255,.06);
+      color: rgba(255,255,255,.86);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Bench */
+    .bench{
+      padding: 14px;
+      display:flex;
+      flex-direction:column;
+      gap:10px;
+      height: 100%;
+      min-height: 420px;
+    }
+    .benchRow{
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      justify-content: center;
+      min-height: 44px;
+    }
+    .reservasStrip .benchRow{
+      flex: 1;
+      min-height: 0;
+      width: 100%;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 160px), 1fr));
+      gap: 8px 10px;
+      align-content: start;
+      justify-items: stretch;
+      overflow-x: hidden;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      padding-right: 2px;
+    }
+    .bench .playerChip{
+      width: 200px;
+      min-width: 200px;
+      justify-content:flex-start;
+      background: rgba(255,255,255,.08);
+    }
+
+    .selectMode{
+      border-color: rgba(96,165,250,.55)!important;
+      box-shadow: var(--ring);
+    }
+
+    .events{
+      padding: 12px 14px;
+      color: var(--muted);
+      font-size: 12px;
+      min-height: 200px;
+      overflow: auto;
+    }
+    .events h3{
+      margin:0 0 8px 0;
+      font-size: 12px;
+      color: rgba(255,255,255,.82);
+      letter-spacing:.2px;
+    }
+    .logItem{
+      display:flex;
+      gap:10px;
+      align-items:flex-start;
+      padding: 8px 0;
+      border-bottom: 1px solid rgba(255,255,255,.06);
+    }
+    .logItem:last-child{ border-bottom:none; }
+    .tag{
+      font-size: 11px;
+      padding: 4px 8px;
+      border-radius: 999px;
+      border: 1px solid rgba(255,255,255,.14);
+      background: rgba(255,255,255,.06);
+      color: rgba(255,255,255,.82);
+      font-variant-numeric: tabular-nums;
+      flex: 0 0 auto;
+    }
+
+    /* Modal overlay */
+    .overlay{
+      position: fixed;
+      inset:0;
+      background: rgba(0,0,0,.62);
+      backdrop-filter: blur(6px);
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      padding: 18px;
+      z-index: 50;
+    }
+    .modal{
+      width: min(720px, 100%);
+      border-radius: 22px;
+      background: rgba(255,255,255,.08);
+      border: 1px solid rgba(255,255,255,.16);
+      box-shadow: 0 30px 90px rgba(0,0,0,.55);
+      overflow:hidden;
+    }
+    .modalHeader{
+      padding: 14px 16px;
+      border-bottom: 1px solid rgba(255,255,255,.12);
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:10px;
+    }
+    .modalHeader h2{ margin:0; font-size: 14px; letter-spacing:.2px; }
+    .modalHeader p{ margin:0; font-size: 12px; color: var(--muted); }
+
+    .modalBody{
+      padding: 16px;
+      display:grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+    @media (max-width: 720px){
+      .modalBody{ grid-template-columns: 1fr; }
+    }
+    .field{
+      display:flex;
+      flex-direction:column;
+      gap:6px;
+    }
+    label{
+      font-size: 12px;
+      color: var(--muted);
+    }
+    input, select{
+      width:100%;
+      padding: 12px 12px;
+      border-radius: 14px;
+      background: rgba(0,0,0,.20);
+      border: 1px solid rgba(255,255,255,.14);
+      color: rgba(255,255,255,.9);
+      outline:none;
+      font-family: var(--font);
+    }
+    input:focus, select:focus{
+      border-color: rgba(96,165,250,.55);
+      box-shadow: var(--ring);
+    }
+    .modalFooter{
+      padding: 14px 16px;
+      border-top: 1px solid rgba(255,255,255,.12);
+      display:flex;
+      gap:10px;
+      justify-content:flex-end;
+      flex-wrap:wrap;
+    }
+    .eventQuickBody{
+      display:flex !important;
+      flex-direction:column;
+      grid-template-columns:unset !important;
+      gap:10px !important;
+    }
+    .eventQuickErr{
+      margin:0;
+      min-height:1.1em;
+      color: var(--bad);
+      font-size:12px;
+    }
+
+    /* Seleção de elenco (antes da quadra) */
+    #playerSelectOverlay{ z-index: 60; display: none; }
+    #playerSelectOverlay .modal{ width: min(560px, 100%); }
+    .playerPickBody{
+      display: flex !important;
+      flex-direction: column;
+      grid-template-columns: unset !important;
+      gap: 12px !important;
+      max-height: min(52vh, 420px);
+      overflow-y: auto;
+      padding: 16px !important;
+    }
+    .playerPickHint{
+      margin: 0;
+      font-size: 12px;
+      color: var(--muted);
+      line-height: 1.4;
+    }
+    .playerPickRow{
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 10px 12px;
+      border-radius: 14px;
+      background: rgba(0,0,0,.22);
+      border: 1px solid rgba(255,255,255,.1);
+      cursor: pointer;
+      user-select: none;
+    }
+    .playerPickRow input{
+      width: auto;
+      flex: 0 0 auto;
+      accent-color: #60a5fa;
+    }
+    .playerPickRow .ppName{
+      font-size: 13px;
+      font-weight: 650;
+      flex: 1;
+      min-width: 0;
+    }
+    .playerPickRow .ppNum{
+      font-size: 12px;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+    .playerPickHandMode{
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding: 10px 12px;
+      border-radius: 14px;
+      background: rgba(96,165,250,.08);
+      border: 1px solid rgba(96,165,250,.22);
+      margin-bottom: 4px;
+    }
+    .playerPickHandLabel{
+      font-size: 12px;
+      font-weight: 650;
+      color: rgba(255,255,255,.88);
+    }
+    .playerPickHandBtns{
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .handModeBtn{
+      flex: 1;
+      min-width: 120px;
+      padding: 10px 14px;
+      border-radius: 12px;
+      border: 2px solid rgba(255,255,255,.2);
+      background: rgba(0,0,0,.25);
+      color: rgba(255,255,255,.85);
+      font-size: 13px;
+      font-weight: 650;
+      cursor: pointer;
+    }
+    .handModeBtn:hover{ border-color: rgba(96,165,250,.5); }
+    .handModeBtn.handModeBtn--active{
+      border-color: rgba(96,165,250,.75);
+      background: rgba(96,165,250,.2);
+      color: #fff;
+    }
+    .playerPickHandHint{
+      margin: 0;
+      font-size: 11px;
+      color: var(--muted);
+      line-height: 1.35;
+    }
+    .playerPickRow .ppAvatar{
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      overflow: hidden;
+      flex-shrink: 0;
+      background: rgba(255,255,255,.08);
+      border: 1px solid rgba(255,255,255,.14);
+    }
+    .playerPickRow .ppAvatar img{
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .playerPickActions{
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 4px;
+    }
+    .playerPickErr{
+      margin: 0;
+      font-size: 12px;
+      color: var(--bad);
+      min-height: 1.2em;
+    }
+
+    /* Report */
+    .report{
+      padding: 14px;
+      display:flex;
+      flex-direction:column;
+      gap:12px;
+    }
+    .reportMeta{
+      display:flex;
+      flex-wrap:wrap;
+      gap:10px;
+      align-items:center;
+      justify-content:space-between;
+    }
+    .reportMeta .left{
+      display:flex;
+      flex-direction:column;
+      gap:2px;
+    }
+    .reportMeta h3{ margin:0; font-size: 13px; }
+    .reportMeta p{ margin:0; font-size: 12px; color: var(--muted); }
+
+    table{
+      width:100%;
+      border-collapse: collapse;
+      overflow:hidden;
+      border-radius: 16px;
+      border: 1px solid rgba(255,255,255,.12);
+    }
+    th, td{
+      text-align:left;
+      padding: 10px 12px;
+      border-bottom: 1px solid rgba(255,255,255,.08);
+      vertical-align: top;
+      font-size: 12px;
+    }
+    th{
+      font-size: 11px;
+      letter-spacing:.25px;
+      color: rgba(255,255,255,.72);
+      background: rgba(255,255,255,.06);
+    }
+    tr:last-child td{ border-bottom:none; }
+    .eventsCell{
+      color: rgba(255,255,255,.74);
+      line-height: 1.35;
+    }
+
+    /* Tiny icon */
+    .ico{
+      width: 18px; height: 18px; display:inline-block;
+    }
+    .sr{ position:absolute; left:-9999px; }
+  </style>
+</head>
+
+<body>
+  <div class="app">
+    <!-- Primeira dobra: botões + quadra + reservas (100vh, sem rolagem) -->
+      <div class="firstFold">
+      <div class="mainActions" id="mainActionsBar">
+        <div class="mainActionsLeft">
+          <button id="btnEnd" class="btnDanger btnMain" disabled>
+            <span class="ico" aria-hidden="true">⏹️</span>
+            Encerrar
+          </button>
+        </div>
+        <div class="mainActionsCenter">
+          <div class="quickActions">
+            <button id="btnQuickEvent" class="btnSoft" style="display:none;" title="Registrar evento do jogo">
+              <span class="ico" aria-hidden="true">📝</span>
+              Eventos
+            </button>
+            <button id="btnBackToMenu" class="btnPrimary btnMain" style="display:none;" title="Voltar ao menu principal">
+              <span class="ico" aria-hidden="true">🏠</span>
+              Voltar ao menu
+            </button>
+          </div>
+        </div>
+        <div class="mainActionsRight">
+          <button type="button" id="btnFullscreen" class="btnSoft btnFullscreen" title="Tela cheia" aria-label="Entrar em tela cheia">
+            <span class="ico" aria-hidden="true">⛶</span>
+            <span class="btnFsLabel">Tela cheia</span>
+          </button>
+          <button id="btnStartPause" class="btnPrimary btnMain" disabled>
+            <span class="ico" aria-hidden="true">▶️</span>
+            <span id="btnStartPauseText">Iniciar jogo</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="grid">
+        <section class="panel">
+        <div class="panelHeader">
+          <div class="title">
+            <h2>Quadra</h2>
+            <p>5 jogadores do <b>mesmo lado</b> • substitua soltando por cima da posição</p>
+          </div>
+          <div class="hint">
+            <span class="kbd">Arraste os jogadores • Com o jogo em andamento: segure ~1,5 s no atleta na quadra para atalho de cartão amarelo</span>
+          </div>
+        </div>
+
+        <div class="courtWrap">
+          <div class="hintBar">
+            <div class="hint">
+              <span class="tag" id="filledCountTag">0/5 no campo</span>
+              <span>Preencha as 5 posições para liberar o “Iniciar jogo”.</span>
+            </div>
+          </div>
+
+          <div class="court" id="court">
+            <!-- SVG COURT LINES -->
+            <svg viewBox="0 0 1000 600" preserveAspectRatio="none" aria-hidden="true">
+              <defs>
+                <linearGradient id="lineGlow" x1="0" x2="1" y1="0" y2="1">
+                  <stop offset="0" stop-color="rgba(255,255,255,.7)"/>
+                  <stop offset="1" stop-color="rgba(255,255,255,.4)"/>
+                </linearGradient>
+                <linearGradient id="courtBrownGrad" x1="0" x2="0" y1="0" y2="1">
+                  <stop offset="0" stop-color="#c9a66a"/>
+                  <stop offset="0.48" stop-color="#8f6a3d"/>
+                  <stop offset="1" stop-color="#6b4a28"/>
+                </linearGradient>
+              </defs>
+
+              <!-- Marrom levemente maior para cobrir metade interna do traço (evita halo azul entre fill e linha) -->
+              <rect x="43" y="43" width="914" height="514" rx="31" fill="url(#courtBrownGrad)"/>
+              <!-- Outer -->
+              <rect x="45" y="45" width="910" height="510" rx="30" fill="none" stroke="url(#lineGlow)" stroke-width="4"/>
+              <!-- Mid line -->
+              <line x1="500" y1="45" x2="500" y2="555" stroke="rgba(255,255,255,.5)" stroke-width="3"/>
+              <!-- Center circle -->
+              <circle cx="500" cy="300" r="80" fill="none" stroke="rgba(255,255,255,.45)" stroke-width="3"/>
+              <circle cx="500" cy="300" r="4.5" fill="rgba(255,255,255,.55)"/>
+
+              <!-- Left penalty area -->
+              <path d="M 45 170 Q 170 170 190 300 Q 170 430 45 430" fill="none" stroke="rgba(255,255,255,.45)" stroke-width="3"/>
+              <circle cx="150" cy="300" r="3.8" fill="rgba(255,255,255,.55)"/>
+              <!-- Right penalty area -->
+              <path d="M 955 170 Q 830 170 810 300 Q 830 430 955 430" fill="none" stroke="rgba(255,255,255,.26)" stroke-width="3"/>
+              <circle cx="850" cy="300" r="3.8" fill="rgba(255,255,255,.45)"/>
+
+              <!-- Left goal box -->
+              <rect x="45" y="245" width="40" height="110" fill="none" stroke="rgba(255,255,255,.28)" stroke-width="3"/>
+              <!-- Right goal box -->
+              <rect x="915" y="245" width="40" height="110" fill="none" stroke="rgba(255,255,255,.22)" stroke-width="3"/>
+
+              <!-- Corners -->
+              <path d="M 45 95 A 50 50 0 0 1 95 45" fill="none" stroke="rgba(255,255,255,.22)" stroke-width="3"/>
+              <path d="M 905 45 A 50 50 0 0 1 955 95" fill="none" stroke="rgba(255,255,255,.18)" stroke-width="3"/>
+              <path d="M 45 505 A 50 50 0 0 0 95 555" fill="none" stroke="rgba(255,255,255,.22)" stroke-width="3"/>
+              <path d="M 905 555 A 50 50 0 0 0 955 505" fill="none" stroke="rgba(255,255,255,.18)" stroke-width="3"/>
+            </svg>
+
+            <!-- POSITIONS (left half) -->
+            <div class="positions" id="positions">
+              <!-- slots injected by JS -->
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Coluna direita: reservas para substituição + cronômetro do jogo -->
+      <aside class="rightColumn">
+        <div class="teamDurationRow">
+          <span class="teamTag" id="campinTeamTag" title="">Time: —</span>
+          <button type="button" class="btnDurationMini" id="btnToggleDurationEdit" aria-expanded="false" aria-controls="durationPop">Tempos</button>
+        </div>
+        <div class="durationPop" id="durationPop" role="region" aria-label="Sincronizar tempo da partida">
+          <label class="durLab">Sincronizar pelo tempo em que a partida está</label>
+          <div class="syncHalfTabRow" role="tablist" aria-label="Qual tempo sincronizar">
+            <button type="button" class="syncHalfTab syncHalfTab--active" id="syncHalf1Btn" role="tab" aria-selected="true">1º tempo</button>
+            <button type="button" class="syncHalfTab" id="syncHalf2Btn" role="tab" aria-selected="false">2º tempo</button>
+          </div>
+          <p class="durHint" style="margin-top:0;margin-bottom:6px;" id="syncHalfSubLab">Restante no 1º tempo (até o intervalo)</p>
+          <div class="durRowFlex">
+            <div class="durField">
+              <label class="durLab" for="syncElapsedMinutes" style="margin-bottom:4px;">Minutos</label>
+              <select id="syncElapsedMinutes" aria-describedby="syncElapsedHint"></select>
+            </div>
+            <div class="durField">
+              <label class="durLab" for="syncElapsedSeconds" style="margin-bottom:4px;">Segundos</label>
+              <select id="syncElapsedSeconds"></select>
+            </div>
+          </div>
+          <button type="button" class="btnPrimary" id="btnApplySyncElapsed" style="margin-top:8px;padding:8px 12px;font-size:12px;border-radius:12px;">Aplicar sincronização</button>
+          <p class="durHint" id="syncElapsedHint">Minutos e segundos são o tempo restante só do 1º ou só do 2º tempo (conforme a aba). O 2º tempo só pode ser ajustado depois que o 1º tiver encerrado no relógio. O cronômetro grande continua mostrando o total restante da partida.</p>
+        </div>
+        <div class="periodRules">
+          <span class="kbd" id="kbdHalf1">1º tempo 20:00</span>
+          <span class="kbd" id="kbdHalf2">2º tempo 20:00</span>
+        </div>
+        <div class="hint" style="justify-content:flex-start;">
+          <span class="tag" id="selectedTag" style="display:none;">Selecionado: —</span>
+        </div>
+        <div class="reservasStrip" id="reservasStrip" aria-label="Reservas para substituição. Arraste para uma posição na quadra.">
+          <div class="benchRow" id="benchRow"></div>
+        </div>
+        <div class="pill matchClockPill" style="flex-shrink:0;">
+          <div class="matchClock">
+            <div class="big" id="matchClock">—</div>
+            <div class="small">
+              <span class="dot stopped" id="statusDot"></span>
+              <span id="halfLabel">Aguardando</span>
+              <span class="dot" style="opacity:.35"></span>
+              <span id="gameDatetimeSmall">—</span>
+            </div>
+          </div>
+        </div>
+      </aside>
+      </div>
+    </div>
+
+    <!-- Segunda dobra: logs (rolar a página para ver, aproveita o espaço) -->
+    <div class="secondary">
+        <header>
+          <div class="brand">
+            <div class="logo" aria-hidden="true"></div>
+            <div>
+              <h1>Futsal – Controle de Jogo</h1>
+              <p>Arraste os jogadores (desktop e mobile) • Cronômetro ao lado da quadra</p>
+            </div>
+          </div>
+        </header>
+
+        <section class="panel">
+          <div class="panelHeader">
+            <div class="title">
+              <h2>Log do jogo</h2>
+              <p>Entradas e saídas por minuto do jogo</p>
+            </div>
+          </div>
+          <div class="bench" id="benchPanel" style="min-height: auto;">
+            <div class="events" id="eventsPanel">
+              <div id="logList"></div>
+            </div>
+          </div>
+        </section>
+      </div>
+
+    <!-- REPORT PANEL (hidden until end) -->
+    <section class="panel" id="reportPanel" style="display:none;">
+      <div class="panelHeader">
+        <div class="title">
+          <h2>Relatório final</h2>
+          <p>Tempo em quadra + entradas/saídas (por minuto do jogo)</p>
+        </div>
+        <div class="hint">
+          <button id="btnNewGame">
+            <span class="ico" aria-hidden="true">🏠</span> Retornar ao menu
+          </button>
+        </div>
+      </div>
+      <div class="report" id="reportBody"></div>
+    </section>
+
+    <!-- Sair para o menu (final da página) -->
+    <footer style="padding:16px 14px;text-align:center;border-top:1px solid rgba(255,255,255,.1);background:rgba(0,0,0,.2);">
+      <a id="linkSairParaMenu" href="../index.html" onclick="try{localStorage.removeItem('tutem_campin_game_in_progress');localStorage.removeItem('tutem_campin_saved_state');}catch(e){}" style="font-size:14px;color:rgba(255,255,255,.9);text-decoration:none;">Sair para o menu</a>
+    </footer>
+  </div>
+
+  <!-- SETUP OVERLAY -->
+  <div class="overlay" id="setupOverlay">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="setupTitle">
+      <div class="modalHeader">
+        <div>
+          <h2 id="setupTitle">Configurar partida</h2>
+          <p>Defina data/horário (padrão = do sistema). Depois você monta o quinteto inicial.</p>
+        </div>
+      </div>
+
+      <div class="modalBody">
+        <div class="field">
+          <label for="dtGame">Data e horário do jogo</label>
+          <input type="datetime-local" id="dtGame" />
+        </div>
+
+        <div class="field">
+          <label for="halfRule">Regra de tempos</label>
+          <select id="halfRule">
+            <option value="15">2 tempos de 15 minutos</option>
+            <option value="20" selected>2 tempos de 20 minutos (padrão)</option>
+            <option value="25">2 tempos de 25 minutos</option>
+            <option value="30">2 tempos de 30 minutos</option>
+            <option value="35">2 tempos de 35 minutos</option>
+            <option value="40">2 tempos de 40 minutos</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="teamName">Nome do time adversário / treino</label>
+          <input type="text" id="teamName" placeholder="Ex.: Joinville / Treino interno" required />
+        </div>
+
+        <div class="field">
+          <label for="note">Observação (opcional)</label>
+          <input type="text" id="note" placeholder="Ex.: amistoso / treino / campeonato" />
+        </div>
+      </div>
+
+      <div class="modalFooter">
+        <button id="btnSetupContinue" class="btnPrimary">
+          <span class="ico" aria-hidden="true">✅</span>
+          Continuar
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Seleção de jogadores do jogo (antes da quadra) -->
+  <div class="overlay" id="playerSelectOverlay" style="display:none;">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="playerSelectTitle">
+      <div class="modalHeader">
+        <div>
+          <h2 id="playerSelectTitle">Quem joga hoje?</h2>
+          <p>Marque os atletas que entram no elenco desta partida (mínimo 5).</p>
+        </div>
+      </div>
+      <div class="modalBody playerPickBody">
+        <p class="playerPickHint">Só os selecionados aparecem na quadra e no banco. Você pode ajustar depois saindo e entrando de novo no controle, se precisar mudar o elenco.</p>
+        <div class="playerPickCatRow" role="group" aria-label="Categoria do plantel">
+          <span class="catLbl">Categoria</span>
+          <button type="button" id="btnCampinCatPro" class="handModeBtn handModeBtn--active">Profissional</button>
+          <button type="button" id="btnCampinCatSub20" class="handModeBtn">Sub-20</button>
+        </div>
+        <div class="playerPickHandMode" role="group" aria-label="Controles do jogo">
+          <span class="playerPickHandLabel">Controles na barra superior</span>
+          <div class="playerPickHandBtns">
+            <button type="button" id="btnHandDestro" class="handModeBtn handModeBtn--active">Modo destro</button>
+            <button type="button" id="btnHandCanhoto" class="handModeBtn">Modo canhoto</button>
+          </div>
+          <p class="playerPickHandHint">Modo destro: layout padrão. Modo canhoto inverte Encerrar e Iniciar/Pausar (útil para quem segura o tablet com a mão esquerda).</p>
+        </div>
+        <div class="playerPickActions">
+          <button type="button" id="btnPickAll">Marcar todos</button>
+          <button type="button" id="btnPickNone">Desmarcar todos</button>
+        </div>
+        <p class="playerPickErr" id="playerPickErr" aria-live="polite"></p>
+        <div id="playerSelectList"></div>
+      </div>
+      <div class="modalFooter">
+        <button id="btnPlayerSelectConfirm" class="btnPrimary">
+          <span class="ico" aria-hidden="true">⚽</span>
+          Ir para a quadra
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Confirmação ao encerrar jogo -->
+  <div class="overlay" id="confirmEndOverlay" style="display:none;">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="confirmEndTitle" style="width: min(400px, 100%);">
+      <div class="modalHeader">
+        <h2 id="confirmEndTitle">Encerrar jogo?</h2>
+      </div>
+      <div class="modalBody" style="padding: 20px 16px;">
+        <p style="margin:0; color: var(--muted); font-size: 14px;">Tem certeza que deseja encerrar o jogo?</p>
+        <p style="margin:12px 0 0; color: var(--muted); font-size: 13px; line-height:1.45;">Se o cronômetro ainda não tiver chegado ao fim, o relatório fica guardado em <b>Jogos inacabados</b> (menu OnField no início) para enviar à planilha quando a internet estiver melhor.</p>
+      </div>
+      <div class="modalFooter">
+        <button id="btnConfirmEndCancel">Cancelar</button>
+        <button id="btnConfirmEndOk" class="btnDanger">
+          <span class="ico" aria-hidden="true">⏹️</span>
+          Sim, encerrar
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <div class="overlay" id="eventOverlay" style="display:none;">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="eventTitle" style="width: min(430px, 100%);">
+      <div class="modalHeader">
+        <div>
+          <h2 id="eventTitle">Registrar evento</h2>
+          <p>Selecione atleta e evento. O tempo do jogo é gravado automaticamente.</p>
+        </div>
+      </div>
+      <div class="modalBody eventQuickBody">
+        <div class="field">
+          <label for="eventPlayer">Atleta</label>
+          <select id="eventPlayer"></select>
+        </div>
+        <div class="field">
+          <label for="eventType">Evento</label>
+          <select id="eventType">
+            <option value="Gol">Gol</option>
+            <option value="Assistência">Assistência</option>
+            <option value="Finalização">Finalização</option>
+            <option value="Defesa do goleiro">Defesa do goleiro</option>
+            <option value="Desarme">Desarme</option>
+            <option value="Interceptação">Interceptação</option>
+            <option value="Falta cometida">Falta cometida</option>
+            <option value="Falta sofrida">Falta sofrida</option>
+            <option value="Cartão amarelo">Cartão amarelo</option>
+            <option value="Cartão vermelho">Cartão vermelho</option>
+            <option value="Contusão">Contusão</option>
+            <option value="Pedido de tempo">Pedido de tempo</option>
+            <option value="Gol adversário">Gol adversário</option>
+          </select>
+        </div>
+        <p id="eventQuickErr" class="eventQuickErr" aria-live="polite"></p>
+      </div>
+      <div class="modalFooter">
+        <button id="btnEventCancel">Cancelar</button>
+        <button id="btnEventSave" class="btnPrimary">
+          <span class="ico" aria-hidden="true">💾</span>
+          Salvar
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script src="../js/campin-unfinished-storage.js"></script>
+  <script src="../js/player-categoria.js"></script>
+  <script>
+    /* =========================
+       Helpers
+    ========================== */
+    var campinRosterCategoriaFilter = typeof ROSTER_CATEGORIA_PRO !== "undefined" ? ROSTER_CATEGORIA_PRO : "profissional";
+    /** Aba ativa no pop-up Tempos: 1 = restante no 1º tempo, 2 = restante no 2º tempo */
+    var syncEditingHalf = 1;
+
+    const MS = 1000;
+    const MIN = 60 * MS;
+
+    function pad2(n){ return String(n).padStart(2,'0'); }
+
+    function msToClock(ms){
+      ms = Math.max(0, ms|0);
+      const totalSec = Math.floor(ms/1000);
+      const m = Math.floor(totalSec/60);
+      const s = totalSec % 60;
+      return `${pad2(m)}:${pad2(s)}`;
+    }
+
+    function matchMsToLabel(ms){
+      // ms is elapsed since match start (0..40min)
+      const halfLen = state.halfLenMs;
+      const half = (ms < halfLen) ? 1 : 2;
+      const within = (half === 1) ? ms : (ms - halfLen);
+      return `T${half} ${msToClock(within)}`;
+    }
+
+    function stintDurationMs(st){
+      if (!st) return 0;
+      const end = st.outMs != null ? st.outMs : state.elapsedMs;
+      return Math.max(0, end - st.inMs);
+    }
+
+    function currentStintElapsedMs(p){
+      if (!p || !p.onField || !state.started) return 0;
+      const st = p.stints && p.stints.length ? p.stints[p.stints.length - 1] : null;
+      if (!st || st.outMs != null) return 0;
+      return Math.max(0, state.elapsedMs - st.inMs);
+    }
+
+    function benchAccumLabel(p){
+      if (!p) return "0/0:00";
+      const completed = (p.stints || []).filter(function(s){ return s.outMs != null; }).length;
+      return completed + "/" + msToClock(p.totalMs || 0);
+    }
+
+    function formatStintLine(st, idx){
+      const posLbl = state.positions.find(function(x){ return x.id === st.posId; });
+      const pl = posLbl ? posLbl.label : (st.posId || "");
+      const inLbl = matchMsToLabel(st.inMs);
+      const outLbl = st.outMs == null ? "—" : matchMsToLabel(st.outMs);
+      const dur = msToClock(stintDurationMs(st));
+      return `${idx + 1}ª: entrou ${inLbl} • saiu ${outLbl} • ${dur} (${pl})`;
+    }
+
+    function aggregateMsByPosId(player){
+      const map = {};
+      const stints = player.stints || [];
+      for (var i = 0; i < stints.length; i++) {
+        const st = stints[i];
+        const pid = st.posId;
+        if (!pid) continue;
+        const ms = stintDurationMs(st);
+        map[pid] = (map[pid] || 0) + ms;
+      }
+      return map;
+    }
+
+    function positionBreakdownSummaryText(p){
+      const map = aggregateMsByPosId(p);
+      const order = state.positions.map(function(x){ return x.id; });
+      const parts = [];
+      for (var oi = 0; oi < order.length; oi++) {
+        const pid = order[oi];
+        if (map[pid]) {
+          const po = state.positions.find(function(x){ return x.id === pid; });
+          parts.push((po ? po.label : pid) + ": " + msToClock(map[pid]));
+        }
+      }
+      Object.keys(map).forEach(function(k){
+        if (order.indexOf(k) === -1) parts.push(k + ": " + msToClock(map[k]));
+      });
+      return parts.length ? parts.join(" | ") : "—";
+    }
+
+    function playerPositionTimesRowsForSheets(){
+      const out = [];
+      state.players.forEach(function(p){
+        const map = aggregateMsByPosId(p);
+        Object.keys(map).forEach(function(posId){
+          if (!map[posId]) return;
+          const po = state.positions.find(function(x){ return x.id === posId; });
+          out.push({
+            playerId: p.id,
+            name: p.name,
+            number: p.numero,
+            posId: posId,
+            posLabel: po ? po.label : posId,
+            timeLabel: msToClock(map[posId]),
+            timeMs: Math.round(map[posId])
+          });
+        });
+      });
+      return out;
+    }
+
+    function svgAvatarDataUriNumber(numero){
+      const num = String(numero);
+      const svg =
+        `<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120">
+          <defs>
+            <linearGradient id="g" x1="0" x2="1" y1="0" y2="1">
+              <stop offset="0" stop-color="rgba(96,165,250,0.9)"/>
+              <stop offset="1" stop-color="rgba(167,139,250,0.9)"/>
+            </linearGradient>
+          </defs>
+          <rect width="120" height="120" rx="60" fill="url(#g)"/>
+          <text x="50%" y="54%" dominant-baseline="middle" text-anchor="middle"
+                font-family="ui-sans-serif,system-ui,-apple-system,Segoe UI,Roboto,Helvetica,Arial"
+                font-size="48" font-weight="800" fill="rgba(255,255,255,0.92)">${num}</text>
+        </svg>`;
+      return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+    }
+
+    function resolvePhotoUrl(photo, numero){
+      const n = typeof numero === "number" && !isNaN(numero) ? numero : parseInt(numero, 10);
+      const num = isNaN(n) ? 1 : n;
+      const fallback = svgAvatarDataUriNumber(num);
+      if (photo == null || typeof photo !== "string") return fallback;
+      const t = photo.trim();
+      if (!t) return fallback;
+      if (t.indexOf("data:") === 0 || t.indexOf("http://") === 0 || t.indexOf("https://") === 0) return t;
+      const base = getBackendUrl();
+      if (!base) return fallback;
+      return t.indexOf("/") === 0 ? base + t : base + "/" + t.replace(/^\//, "");
+    }
+
+    /* =========================
+       Backend e URL
+    ========================== */
+    function getBackendUrl(){
+      const params = new URLSearchParams(window.location.search);
+      const b = params.get("backend");
+      if (b) return b.replace(/\/$/, "");
+      if (window.location.origin && window.location.origin !== "null") return window.location.origin;
+      return "";
+    }
+
+    function isMagnusMode(){
+      try {
+        const params = new URLSearchParams(window.location.search);
+        const app = (params.get("app") || "").toLowerCase();
+        const tenant = (params.get("tenant") || "").toLowerCase();
+        // app=magnus: modo sem Sheets (Firestore/local), para qualquer tenant Firestore (ex.: brazil).
+        return app === "magnus" || tenant === "magnus";
+      } catch (e) {
+        return false;
+      }
+    }
+
+    function campinLastGameLsKey(){
+      try {
+        if (!isMagnusMode()) return "tutem_campin_last_game_sheets";
+        const params = new URLSearchParams(window.location.search);
+        const tenant = (params.get("tenant") || "magnus").toLowerCase().replace(/[^a-z0-9_-]/g, "_");
+        return "tutem_campin_last_game_" + tenant;
+      } catch (e) {
+        return "tutem_campin_last_game_magnus";
+      }
+    }
+    function parseUrlParams(){
+      const params = new URLSearchParams(window.location.search);
+      const datetime = params.get("datetime");
+      const team = params.get("team");
+      if (datetime) state.gameDatetimeISO = datetime;
+      if (team != null) state.teamName = team;
+    }
+
+    /* =========================
+       State
+    ========================== */
+    const state = {
+      configured: false,
+      teamName: "",
+      note: "",
+      gameDatetimeISO: "",
+      halfLenMs: 20 * MIN,
+      totalLenMs: 40 * MIN,
+
+      // match timing
+      started: false,
+      running: false,
+      matchEnded: false,
+      elapsedMs: 0,      // 0..totalLenMs
+      lastTick: 0,
+      /** true após fim do 1º tempo automático, até clicar "Iniciar 2º tempo" */
+      awaitingSecondHalfKickoff: false,
+
+      selectedBenchPlayerId: null,
+      draggingPlayerId: null,
+      dragFromPosId: null,
+
+      // positions: Goleiro na área; Fixo central; Alas perto da linha do meio; Pivô espelhado do Fixo (outro lado)
+      positions: [
+        { id:"gk",  label:"GOLEIRO", x: 11, y: 50 },   // 1 – na área
+        { id:"fix", label:"FIXO",    x: 28, y: 50 },   // 2 – central (nossa metade)
+        { id:"alaL",label:"ALA (E)", x: 46, y: 22 },   // 4 – ala esquerda, perto da linha do meio
+        { id:"alaR",label:"ALA (D)", x: 46, y: 78 },   // 3 – ala direita, perto da linha do meio
+        { id:"pivo",label:"PIVÔ",    x: 72, y: 50 },   // 5 – espelhado do Fixo (outro lado do campo)
+      ],
+      posToPlayer: { gk:null, fix:null, alaL:null, alaR:null, pivo:null },
+
+      // players
+      players: [],
+
+      /** "destro" = Encerrar à esquerda, Iniciar à direita; "canhoto" = inverte */
+      handMode: "destro",
+
+      /** ID estável da partida (Sheets live + relatório final) */
+      gameId: null
+    };
+
+    function createPlayers(){
+      const names = [
+        "Bruno Silva", "Rafael Costa", "Lucas Santos", "Felipe Oliveira", "Pedro Henrique",
+        "Gabriel Lima", "Matheus Souza", "Leonardo Alves", "Gustavo Pereira", "Daniel Martins",
+      ];
+      state.players = names.map((name, idx) => {
+        const id = "p" + (idx+1);
+        const numero = idx + 1;
+        return {
+          id, name, numero,
+          photo: svgAvatarDataUriNumber(numero),
+          totalMs: 0, onField: false, stints: [], events: []
+        };
+      });
+    }
+
+    function campinPlayerMatchesRosterFilter(p){
+      if (typeof playerMatchesRosterCategoria === "function") {
+        return playerMatchesRosterCategoria(p, campinRosterCategoriaFilter);
+      }
+      return true;
+    }
+
+    function updateCampinCategoryButtons(){
+      const pro = document.getElementById("btnCampinCatPro");
+      const s20 = document.getElementById("btnCampinCatSub20");
+      if (pro) pro.classList.toggle("handModeBtn--active", campinRosterCategoriaFilter === ROSTER_CATEGORIA_PRO);
+      if (s20) s20.classList.toggle("handModeBtn--active", campinRosterCategoriaFilter === ROSTER_CATEGORIA_SUB20);
+    }
+
+    function buildPlayerSelectList(){
+      if (!playerSelectListEl) return;
+      playerSelectListEl.innerHTML = "";
+      updateCampinCategoryButtons();
+      for (const p of state.players){
+        if (!campinPlayerMatchesRosterFilter(p)) continue;
+        const row = document.createElement("label");
+        row.className = "playerPickRow";
+        const cb = document.createElement("input");
+        cb.type = "checkbox";
+        cb.checked = true;
+        cb.dataset.playerId = p.id;
+        const av = document.createElement("span");
+        av.className = "ppAvatar";
+        const img = document.createElement("img");
+        img.alt = p.name || "";
+        img.src = p.photo || svgAvatarDataUriNumber(p.numero);
+        img.onerror = function(){
+          this.onerror = null;
+          this.src = svgAvatarDataUriNumber(p.numero);
+        };
+        av.appendChild(img);
+        const span = document.createElement("span");
+        span.className = "ppName";
+        span.textContent = p.name || ("Jogador " + p.id);
+        const num = document.createElement("span");
+        num.className = "ppNum";
+        num.textContent = "#" + p.numero;
+        row.appendChild(cb);
+        row.appendChild(av);
+        row.appendChild(span);
+        row.appendChild(num);
+        playerSelectListEl.appendChild(row);
+      }
+    }
+
+    function applyMainActionsHandMode(){
+      const bar = document.getElementById("mainActionsBar");
+      if (!bar) return;
+      if (state.handMode === "canhoto") bar.classList.add("mainActions--swapped");
+      else bar.classList.remove("mainActions--swapped");
+    }
+
+    function updateHandModeButtons(){
+      const d = document.getElementById("btnHandDestro");
+      const c = document.getElementById("btnHandCanhoto");
+      if (d) d.classList.toggle("handModeBtn--active", state.handMode === "destro");
+      if (c) c.classList.toggle("handModeBtn--active", state.handMode === "canhoto");
+    }
+
+    function openPlayerSelectUI(){
+      if (playerPickErrEl) {
+        playerPickErrEl.textContent = "";
+        var vis = state.players.filter(function(p){ return campinPlayerMatchesRosterFilter(p); });
+        if (state.players.length < 5) {
+          playerPickErrEl.textContent = "Há menos de 5 jogadores no elenco. Cadastre mais no sistema ou use o modo local (lista padrão).";
+        } else if (vis.length < 5) {
+          playerPickErrEl.textContent = "Menos de 5 jogadores nesta categoria. Troque entre Profissional e Sub-20 ou cadastre mais atletas com essa categoria.";
+        }
+      }
+      buildPlayerSelectList();
+      updateHandModeButtons();
+      if (playerSelectOverlay) playerSelectOverlay.style.display = "flex";
+    }
+
+    function confirmPlayerSelection(){
+      if (!playerSelectListEl) return;
+      const ids = new Set();
+      playerSelectListEl.querySelectorAll("input[type=checkbox]").forEach(function(inp){
+        if (inp.checked) ids.add(inp.dataset.playerId);
+      });
+      if (ids.size < 5){
+        if (playerPickErrEl) playerPickErrEl.textContent = "Selecione pelo menos 5 jogadores para montar o quinteto.";
+        return;
+      }
+      state.players = state.players.filter(function(p){ return ids.has(p.id); });
+      state.posToPlayer = { gk:null, fix:null, alaL:null, alaR:null, pivo:null };
+      state.configured = true;
+      if (playerSelectOverlay) playerSelectOverlay.style.display = "none";
+      updateCampinTeamTag();
+      renderAll();
+      updateFilledUI();
+    }
+
+    function loadPlayersFromMagnusLocal(cb){
+      const CAMPIN_PLAYERS_LS_KEY = "tutem_campin_players";
+      try {
+        const raw = localStorage.getItem(CAMPIN_PLAYERS_LS_KEY);
+        if (!raw) {
+          createPlayers();
+          if (cb) cb();
+          return;
+        }
+        const arr = JSON.parse(raw);
+        if (!Array.isArray(arr) || arr.length < 5) {
+          createPlayers();
+          if (cb) cb();
+          return;
+        }
+
+        state.players = arr.map(function(pl, idx){
+          const id = pl && pl.id ? String(pl.id) : "p" + (idx + 1);
+          const numero =
+            pl && pl.number != null ? Number(pl.number) :
+            (pl && pl.numero != null ? Number(pl.numero) : (idx + 1));
+          const numeroSafe = isNaN(numero) ? (idx + 1) : numero;
+
+          const photoVal = pl ? pl.photo : null;
+          const photo = photoVal ? resolvePhotoUrl(photoVal, numeroSafe) : svgAvatarDataUriNumber(numeroSafe);
+
+          return {
+            id,
+            name: (pl && pl.name) ? String(pl.name) : ("Jogador " + id),
+            numero: numeroSafe,
+            photo,
+            categoria: pl && pl.categoria != null ? String(pl.categoria) : undefined,
+            totalMs: 0,
+            onField: false,
+            stints: [],
+            events: []
+          };
+        });
+      } catch (e) {
+        createPlayers();
+      }
+
+      if (cb) cb();
+    }
+
+    function loadPlayersFromSheets(cb){
+      const base = getBackendUrl();
+      if (!base) {
+        createPlayers();
+        if (cb) cb();
+        return;
+      }
+      const url = base + "/players";
+      fetch(url).then(r => r.json()).then(data => {
+        if (data && data.players && data.players.length > 0) {
+          state.players = data.players.map((pl, idx) => {
+            const id = (pl.id || ("p" + (idx + 1))).toString();
+            const numero = pl.number != null ? (typeof pl.number === "number" ? pl.number : parseInt(pl.number, 10) || idx + 1) : idx + 1;
+            const numOk = isNaN(numero) ? idx + 1 : numero;
+            return {
+              id,
+              name: pl.name || "",
+              numero: numOk,
+              photo: resolvePhotoUrl(pl.photo, numOk),
+              categoria: pl.categoria != null ? String(pl.categoria) : undefined,
+              totalMs: 0,
+              onField: false,
+              stints: [],
+              events: []
+            };
+          });
+        } else {
+          createPlayers();
+        }
+        if (cb) cb();
+      }).catch(() => {
+        createPlayers();
+        if (cb) cb();
+      });
+    }
+
+    /* =========================
+       DOM refs
+    ========================== */
+    const positionsEl = document.getElementById("positions");
+    const benchRowEl  = document.getElementById("benchRow");
+    const logListEl   = document.getElementById("logList");
+
+    const matchClockEl = document.getElementById("matchClock");
+    const halfLabelEl  = document.getElementById("halfLabel");
+    const statusDotEl  = document.getElementById("statusDot");
+    const filledCountTagEl = document.getElementById("filledCountTag");
+
+    const btnStartPause = document.getElementById("btnStartPause");
+    const btnStartPauseText = document.getElementById("btnStartPauseText");
+    const btnEnd = document.getElementById("btnEnd");
+    const btnBackToMenu = document.getElementById("btnBackToMenu");
+    const btnQuickEvent = document.getElementById("btnQuickEvent");
+
+    const setupOverlay = document.getElementById("setupOverlay");
+    const dtGameEl = document.getElementById("dtGame");
+    const teamNameEl = document.getElementById("teamName");
+    const noteEl = document.getElementById("note");
+    const btnSetupContinue = document.getElementById("btnSetupContinue");
+    const gameDatetimeSmallEl = document.getElementById("gameDatetimeSmall");
+    const halfRuleEl = document.getElementById("halfRule");
+    const durationPopEl = document.getElementById("durationPop");
+    const btnToggleDurationEdit = document.getElementById("btnToggleDurationEdit");
+    const syncElapsedMinutesEl = document.getElementById("syncElapsedMinutes");
+    const syncElapsedSecondsEl = document.getElementById("syncElapsedSeconds");
+    const btnApplySyncElapsed = document.getElementById("btnApplySyncElapsed");
+
+    const playerSelectOverlay = document.getElementById("playerSelectOverlay");
+    const playerSelectListEl = document.getElementById("playerSelectList");
+    const btnPlayerSelectConfirm = document.getElementById("btnPlayerSelectConfirm");
+    const playerPickErrEl = document.getElementById("playerPickErr");
+    const btnPickAll = document.getElementById("btnPickAll");
+    const btnPickNone = document.getElementById("btnPickNone");
+
+    const selectedTagEl = document.getElementById("selectedTag");
+
+    const reportPanel = document.getElementById("reportPanel");
+    const reportBody  = document.getElementById("reportBody");
+    const btnNewGame  = document.getElementById("btnNewGame");
+
+    /* =========================
+       Rendering
+    ========================== */
+    function renderPositions(){
+      dismissFieldYellowShortcut();
+      positionsEl.innerHTML = "";
+      for(const pos of state.positions){
+        const slot = document.createElement("div");
+        slot.className = "posSlot";
+        slot.style.left = pos.x + "%";
+        slot.style.top  = pos.y + "%";
+        slot.dataset.posId = pos.id;
+
+        // ring (drop target)
+        const ring = document.createElement("div");
+        ring.className = "slotRing";
+        ring.dataset.posId = pos.id;
+
+        // label
+        const label = document.createElement("div");
+        label.className = "posLabel";
+        label.textContent = pos.label;
+
+        // content: jogador preenche todo o círculo ou placeholder "Arrastar aqui"
+        const playerId = state.posToPlayer[pos.id];
+        if(playerId){
+          const p = getPlayer(playerId);
+          ring.appendChild(renderPlayerChip(p, { context:"field", posId: pos.id }));
+        }else{
+          const placeholder = document.createElement("div");
+          placeholder.className = "slotPlaceholder";
+          placeholder.innerHTML = "+<br/><span style='margin-top:4px;'>Arrastar aqui</span>";
+          ring.appendChild(placeholder);
+        }
+
+        // drag/drop handlers (desktop e toque)
+        ring.addEventListener("dragover", (e)=> {
+          e.preventDefault();
+          e.dataTransfer.dropEffect = "move";
+          ring.classList.add("activeDrop");
+        });
+        ring.addEventListener("dragleave", ()=> ring.classList.remove("activeDrop"));
+        ring.addEventListener("drop", (e)=> {
+          e.preventDefault();
+          ring.classList.remove("activeDrop");
+          const playerId = e.dataTransfer.getData("text/playerId");
+          if(!playerId) return;
+          placePlayerIntoPosition(playerId, pos.id);
+        });
+
+        // touch/click mode: tap bench player then tap slot
+        ring.addEventListener("click", ()=>{
+          if(!state.selectedBenchPlayerId) return;
+          placePlayerIntoPosition(state.selectedBenchPlayerId, pos.id);
+          setSelectedBench(null);
+        });
+
+        slot.appendChild(ring);
+        // per-position small label timer (optional; here we keep inside chip)
+        slot.appendChild(label);
+
+        positionsEl.appendChild(slot);
+      }
+
+      updateFilledUI();
+    }
+
+    function renderBench(){
+      benchRowEl.innerHTML = "";
+      const benchPlayers = state.players.filter(p => !p.onField);
+
+      for(const p of benchPlayers){
+        const chip = renderBolinha(p);
+        chip.style.cursor = "grab";
+
+        chip.setAttribute("draggable", "true");
+        chip.style.touchAction = "none";
+        chip.addEventListener("dragstart", (e)=>{
+          e.dataTransfer.setData("text/playerId", p.id);
+          e.dataTransfer.effectAllowed = "move";
+          setSelectedBench(p.id);
+        });
+        chip.addEventListener("pointerdown", (e)=>{
+          if(e.pointerType === "touch" || e.pointerType === "pen"){
+            state.draggingPlayerId = p.id;
+            state.dragFromPosId = null;
+          }
+        });
+
+        chip.addEventListener("click", ()=>{
+          if(state.selectedBenchPlayerId === p.id){
+            setSelectedBench(null);
+          }else{
+            setSelectedBench(p.id);
+          }
+        });
+        chip.addEventListener("keydown", (e)=>{
+          if(e.key === "Enter" || e.key === " "){
+            e.preventDefault();
+            if(state.selectedBenchPlayerId === p.id) setSelectedBench(null);
+            else setSelectedBench(p.id);
+          }
+        });
+
+        benchRowEl.appendChild(chip);
+      }
+    }
+
+    function renderBolinha(player){
+      const chip = document.createElement("div");
+      chip.className = "bolinha playerChip";
+      chip.dataset.playerId = player.id;
+      chip.setAttribute("role", "button");
+      chip.setAttribute("tabindex", "0");
+      chip.setAttribute("aria-label", `${player.name}, no banco: ${benchAccumLabel(player)} (entradas/tempo acumulado). Arraste para a posição desejada.`);
+
+      const wrapAv = document.createElement("div");
+      wrapAv.className = "avatarBadgeWrap bolinhaAvatarWrap";
+      const av = document.createElement("div");
+      av.className = "bolinhaAvatar";
+      const img = document.createElement("img");
+      img.alt = "";
+      img.src = player.photo;
+      img.onerror = function(){
+        this.onerror = null;
+        this.src = svgAvatarDataUriNumber(player.numero);
+      };
+      av.appendChild(img);
+      wrapAv.appendChild(av);
+      appendYellowCardBadgeIfNeeded(wrapAv, player);
+
+      const info = document.createElement("div");
+      info.className = "bolinhaInfo";
+      const name = document.createElement("div");
+      name.className = "bolinhaName";
+      name.textContent = player.name;
+      const time = document.createElement("div");
+      time.className = "bolinhaTime";
+      time.textContent = benchAccumLabel(player);
+      time.dataset.timerFor = player.id;
+      info.appendChild(name);
+      info.appendChild(time);
+
+      chip.appendChild(wrapAv);
+      chip.appendChild(info);
+      return chip;
+    }
+
+    function renderPlayerChip(player, { context, posId } = {}){
+      const chip = document.createElement("div");
+      chip.className = "playerChip" + (context === "field" ? " fieldChip" : "");
+      chip.dataset.playerId = player.id;
+
+      const wrapAv = document.createElement("div");
+      wrapAv.className = "avatarBadgeWrap";
+      const av = document.createElement("div");
+      av.className = "avatar";
+      const img = document.createElement("img");
+      img.alt = player.name;
+      img.src = player.photo;
+      img.onerror = function(){
+        this.onerror = null;
+        this.src = svgAvatarDataUriNumber(player.numero);
+      };
+      av.appendChild(img);
+      wrapAv.appendChild(av);
+      appendYellowCardBadgeIfNeeded(wrapAv, player);
+
+      const info = document.createElement("div");
+      info.className = "pinfo";
+
+      const name = document.createElement("div");
+      name.className = "pname";
+      name.textContent = player.name;
+
+      info.appendChild(name);
+
+      if(context !== "field"){
+        const time = document.createElement("div");
+        time.className = "ptime";
+        time.textContent = "Total: " + msToClock(player.totalMs);
+        info.appendChild(time);
+      }
+
+      chip.appendChild(wrapAv);
+      chip.appendChild(info);
+
+      if(context === "field"){
+        const badge = document.createElement("div");
+        badge.className = "smallTimer fieldStintTimer";
+        badge.textContent = msToClock(currentStintElapsedMs(player));
+        badge.dataset.timerFor = player.id;
+        chip.appendChild(badge);
+
+        chip.setAttribute("draggable", "true");
+        chip.style.touchAction = "none";
+        chip.addEventListener("dragstart", (e)=>{
+          e.dataTransfer.setData("text/playerId", player.id);
+          e.dataTransfer.effectAllowed = "move";
+          e.dataTransfer.setData("text/fromPosId", posId || "");
+        });
+        chip.addEventListener("pointerdown", (e)=>{
+          if(e.pointerType === "touch" || e.pointerType === "pen"){
+            state.draggingPlayerId = player.id;
+            state.dragFromPosId = posId || null;
+          }
+          beginFieldYellowCardHold(e, chip, player.id, posId || null);
+        });
+      }
+
+      return chip;
+    }
+
+    function renderLog(){
+      logListEl.innerHTML = "";
+      // show last 18 events
+      const events = collectEvents().slice(-18).reverse();
+      if(events.length === 0){
+        const empty = document.createElement("div");
+        empty.style.padding = "10px 0";
+        empty.style.color = "rgba(255,255,255,.55)";
+        empty.textContent = "Sem eventos ainda. Faça substituições ou registre eventos da partida.";
+        logListEl.appendChild(empty);
+        return;
+      }
+
+      for(const ev of events){
+        const row = document.createElement("div");
+        row.className = "logItem";
+
+        const horario = matchMsToLabel(ev.atMs);
+        const tag = document.createElement("div");
+        tag.className = "tag";
+        if (ev.type === "IN") tag.textContent = "Entrada " + horario;
+        else if (ev.type === "OUT") tag.textContent = "Saída " + horario;
+        else tag.textContent = "Evento " + horario;
+
+        const txt = document.createElement("div");
+        txt.style.minWidth = "0";
+
+        const who = getPlayer(ev.playerId)?.name ?? "Jogador";
+        const pos = state.positions.find(p=>p.id===ev.posId)?.label ?? ev.posId;
+
+        const line1 = document.createElement("div");
+        line1.style.color = "rgba(255,255,255,.82)";
+        line1.style.fontWeight = "750";
+        if (ev.type === "IN") line1.textContent = `${who} — ENTROU (${pos})`;
+        else if (ev.type === "OUT") line1.textContent = `${who} — SAIU (${pos})`;
+        else line1.textContent = `${who} — ${ev.eventType || "Evento"}${pos ? " (" + pos + ")" : ""}`;
+
+        const line2 = document.createElement("div");
+        line2.style.marginTop = "2px";
+        line2.style.color = "rgba(255,255,255,.7)";
+        if (ev.type === "IN") {
+          line2.textContent = `Horário de entrada: ${horario}`;
+        } else if (ev.type === "OUT") {
+          var durTxt = ev.durationMs != null ? ` • Permanência: ${msToClock(ev.durationMs)}` : "";
+          line2.textContent = `Horário de saída: ${horario}${durTxt}`;
+        } else {
+          line2.textContent = `Registro de jogo em ${horario}`;
+        }
+
+        txt.appendChild(line1);
+        txt.appendChild(line2);
+
+        row.appendChild(tag);
+        row.appendChild(txt);
+        logListEl.appendChild(row);
+      }
+    }
+
+    function updatePeriodRulesKbd(){
+      const h = state.halfLenMs || (20 * MIN);
+      const label = msToClock(h);
+      const e1 = document.getElementById("kbdHalf1");
+      const e2 = document.getElementById("kbdHalf2");
+      if (e1) e1.textContent = "1º tempo " + label;
+      if (e2) e2.textContent = "2º tempo " + label;
+    }
+
+    function updateCampinTeamTag(){
+      const el = document.getElementById("campinTeamTag");
+      if (!el) return;
+      const t = (state.teamName || "").trim();
+      el.textContent = t ? ("Time: " + t) : "Time: (sem nome)";
+      el.title = t;
+    }
+
+    function syncMaxMinutesOneHalf(){
+      var h = state.halfLenMs || (20 * MIN);
+      return Math.min(40, Math.max(0, Math.floor(h / MIN)));
+    }
+
+    function ensureSyncElapsedOptions(){
+      if (!syncElapsedMinutesEl) return;
+      var maxM = syncMaxMinutesOneHalf();
+      if (syncElapsedMinutesEl.dataset.maxM === String(maxM) && syncElapsedMinutesEl.options.length === maxM + 1) return;
+      syncElapsedMinutesEl.dataset.maxM = String(maxM);
+      syncElapsedMinutesEl.innerHTML = "";
+      for (var i = 0; i <= maxM; i++) {
+        var o = document.createElement("option");
+        o.value = String(i);
+        o.textContent = i + " min";
+        syncElapsedMinutesEl.appendChild(o);
+      }
+    }
+
+    function ensureSyncElapsedSecondsOptions(){
+      if (!syncElapsedSecondsEl) return;
+      if (syncElapsedSecondsEl.options.length === 61) return;
+      syncElapsedSecondsEl.innerHTML = "";
+      for (let i = 0; i <= 60; i++) {
+        const o = document.createElement("option");
+        o.value = String(i);
+        o.textContent = (i < 10 ? "0" : "") + i + " s";
+        syncElapsedSecondsEl.appendChild(o);
+      }
+    }
+
+    function remainingMsInFirstHalf(){
+      if (state.elapsedMs >= state.halfLenMs) return 0;
+      return Math.max(0, state.halfLenMs - state.elapsedMs);
+    }
+
+    function remainingMsInSecondHalf(){
+      if (state.elapsedMs < state.halfLenMs) return state.totalLenMs - state.halfLenMs;
+      return Math.max(0, state.totalLenMs - state.elapsedMs);
+    }
+
+    function updateSyncHalfSubLabel(){
+      var sub = document.getElementById("syncHalfSubLab");
+      if (!sub) return;
+      if (syncEditingHalf === 1) {
+        sub.textContent = "Restante no 1º tempo (até o intervalo)";
+      } else {
+        sub.textContent = "Restante no 2º tempo (até o apito final)";
+      }
+    }
+
+    function canCampinSyncSecondHalf(){
+      return state.elapsedMs >= state.halfLenMs;
+    }
+
+    function updateSyncHalfTabsUI(){
+      var btn1 = document.getElementById("syncHalf1Btn");
+      var btn2 = document.getElementById("syncHalf2Btn");
+      if (!btn1 || !btn2) return;
+      var inFirst = state.elapsedMs < state.halfLenMs;
+      var ok = state.started && !state.matchEnded;
+      btn1.disabled = !ok || !inFirst;
+      btn2.disabled = !ok || !canCampinSyncSecondHalf();
+      if (syncEditingHalf === 1 && btn1.disabled) syncEditingHalf = 2;
+      if (syncEditingHalf === 2 && btn2.disabled) syncEditingHalf = 1;
+      btn1.classList.toggle("syncHalfTab--active", syncEditingHalf === 1);
+      btn2.classList.toggle("syncHalfTab--active", syncEditingHalf === 2);
+      btn1.setAttribute("aria-selected", syncEditingHalf === 1 ? "true" : "false");
+      btn2.setAttribute("aria-selected", syncEditingHalf === 2 ? "true" : "false");
+      updateSyncHalfSubLabel();
+    }
+
+    function syncElapsedSelectFromState(){
+      ensureSyncElapsedOptions();
+      ensureSyncElapsedSecondsOptions();
+      if (!syncElapsedMinutesEl) return;
+      var remMs = syncEditingHalf === 1 ? remainingMsInFirstHalf() : remainingMsInSecondHalf();
+      var remSec = Math.floor(remMs / 1000);
+      var maxSec = syncEditingHalf === 1
+        ? Math.floor(state.halfLenMs / 1000)
+        : Math.floor((state.totalLenMs - state.halfLenMs) / 1000);
+      remSec = Math.min(remSec, maxSec);
+      var m = Math.floor(remSec / 60);
+      var s = remSec % 60;
+      if (!isFinite(m)) m = 0;
+      if (!isFinite(s)) s = 0;
+      var maxM = syncMaxMinutesOneHalf();
+      m = Math.max(0, Math.min(maxM, m));
+      s = Math.max(0, Math.min(60, s));
+      syncElapsedMinutesEl.value = String(m);
+      if (syncElapsedSecondsEl) syncElapsedSecondsEl.value = String(s);
+    }
+
+    function updateDurationPopSyncEnabled(){
+      ensureSyncElapsedOptions();
+      ensureSyncElapsedSecondsOptions();
+      const ok = state.started && !state.matchEnded;
+      if (syncElapsedMinutesEl) syncElapsedMinutesEl.disabled = !ok;
+      if (syncElapsedSecondsEl) syncElapsedSecondsEl.disabled = !ok;
+      if (btnApplySyncElapsed) btnApplySyncElapsed.disabled = !ok;
+    }
+
+    function applySyncElapsedFromSelect(){
+      if (!state.started || state.matchEnded || !syncElapsedMinutesEl) return;
+      if (syncEditingHalf === 1 && state.elapsedMs >= state.halfLenMs) return;
+      if (syncEditingHalf === 2 && !canCampinSyncSecondHalf()) return;
+      var minutes = parseInt(syncElapsedMinutesEl.value, 10);
+      var seconds = syncElapsedSecondsEl ? parseInt(syncElapsedSecondsEl.value, 10) : 0;
+      if (!isFinite(minutes)) return;
+      if (!isFinite(seconds)) seconds = 0;
+      var maxM = syncMaxMinutesOneHalf();
+      minutes = Math.max(0, Math.min(maxM, minutes));
+      seconds = Math.max(0, Math.min(60, seconds));
+      var remSec = minutes * 60 + seconds;
+      var maxRemSec;
+      if (syncEditingHalf === 1) {
+        maxRemSec = Math.floor(state.halfLenMs / MS);
+        remSec = Math.min(remSec, maxRemSec);
+        state.elapsedMs = state.halfLenMs - remSec * MS;
+        state.elapsedMs = Math.max(0, Math.min(state.halfLenMs, state.elapsedMs));
+        state.awaitingSecondHalfKickoff = false;
+        if (state.elapsedMs >= state.halfLenMs && !state.running) {
+          state.awaitingSecondHalfKickoff = true;
+        }
+      } else {
+        maxRemSec = Math.floor((state.totalLenMs - state.halfLenMs) / MS);
+        remSec = Math.min(remSec, maxRemSec);
+        state.elapsedMs = state.totalLenMs - remSec * MS;
+        state.elapsedMs = Math.max(state.halfLenMs, Math.min(state.totalLenMs, state.elapsedMs));
+        state.awaitingSecondHalfKickoff = false;
+      }
+      updateTimersUI();
+      updateFilledUI();
+      renderLog();
+      if (state.started && !state.matchEnded) saveCampinState();
+      scheduleDebouncedLiveSync(true);
+      if (durationPopEl) durationPopEl.classList.remove("is-open");
+      if (btnToggleDurationEdit) btnToggleDurationEdit.setAttribute("aria-expanded", "false");
+    }
+
+    function updateTimersUI(){
+      // match clock
+      const remaining = Math.max(0, state.totalLenMs - state.elapsedMs);
+      matchClockEl.textContent = msToClock(remaining);
+      matchClockEl.classList.remove("matchClock-big--running","matchClock-big--paused","matchClock-big--idle");
+      if (!state.started) matchClockEl.classList.add("matchClock-big--idle");
+      else if (state.running) matchClockEl.classList.add("matchClock-big--running");
+      else matchClockEl.classList.add("matchClock-big--paused");
+
+      // half label
+      const half = state.elapsedMs < state.halfLenMs ? 1 : 2;
+      const within = half === 1 ? state.elapsedMs : (state.elapsedMs - state.halfLenMs);
+      const halfRemaining = Math.max(0, state.halfLenMs - within);
+      halfLabelEl.textContent = state.started
+        ? `${half === 1 ? "1º tempo" : "2º tempo"} • faltam ${msToClock(halfRemaining)}`
+        : "Aguardando";
+
+      var kbdH1 = document.getElementById("kbdHalf1");
+      var kbdH2 = document.getElementById("kbdHalf2");
+      if (kbdH1 && kbdH2) {
+        if (!state.started) {
+          kbdH1.classList.remove("kbd--activeHalf");
+          kbdH2.classList.remove("kbd--activeHalf");
+        } else {
+          var activeFirst = state.elapsedMs < state.halfLenMs;
+          kbdH1.classList.toggle("kbd--activeHalf", activeFirst);
+          kbdH2.classList.toggle("kbd--activeHalf", !activeFirst);
+        }
+      }
+      if (durationPopEl && durationPopEl.classList.contains("is-open")) {
+        updateSyncHalfTabsUI();
+      }
+
+      // dot status
+      statusDotEl.classList.remove("running","paused","stopped");
+      if(!state.started) statusDotEl.classList.add("stopped");
+      else if(state.running) statusDotEl.classList.add("running");
+      else statusDotEl.classList.add("paused");
+
+      document.querySelectorAll(".fieldStintTimer[data-timer-for]").forEach(function(el){
+        const pid = el.dataset.timerFor;
+        const p = getPlayer(pid);
+        if (p) el.textContent = msToClock(currentStintElapsedMs(p));
+      });
+
+      document.querySelectorAll(".bolinhaTime[data-timer-for]").forEach(function(el){
+        const pid = el.dataset.timerFor;
+        const p = getPlayer(pid);
+        if (p) el.textContent = benchAccumLabel(p);
+      });
+    }
+
+    function updateFilledUI(){
+      const filled = Object.values(state.posToPlayer).filter(Boolean).length;
+      filledCountTagEl.textContent = `${filled}/5 no campo`;
+
+      if (state.matchEnded) {
+        btnEnd.disabled = true;
+        btnStartPause.disabled = true;
+        if (btnQuickEvent) btnQuickEvent.style.display = "none";
+        if (btnBackToMenu) btnBackToMenu.style.display = "";
+        updateStartPauseLabelStyle();
+        updateDurationPopSyncEnabled();
+        return;
+      }
+
+      if (btnBackToMenu) btnBackToMenu.style.display = "none";
+      if (btnQuickEvent) btnQuickEvent.style.display = state.started ? "" : "none";
+
+      const onePerPosition = state.positions.every(pos => !!state.posToPlayer[pos.id]);
+      const canStart = onePerPosition && state.configured && !isMatchFinished();
+      btnStartPause.disabled = !canStart && !state.started;
+      if(state.started) btnStartPause.disabled = false;
+
+      btnEnd.disabled = !state.started;
+
+      if(!state.started){
+        btnStartPauseText.textContent = "Iniciar jogo";
+      }else if (state.awaitingSecondHalfKickoff){
+        btnStartPauseText.textContent = "Iniciar 2º tempo";
+      }else{
+        btnStartPauseText.textContent = state.running ? "Pausar" : "Retomar";
+      }
+      updateStartPauseLabelStyle();
+      updateDurationPopSyncEnabled();
+    }
+
+    function updateStartPauseLabelStyle(){
+      if (!btnStartPauseText) return;
+      btnStartPauseText.classList.remove("btnTimerLabel--play","btnTimerLabel--pause");
+      if (state.matchEnded) return;
+      if (state.started && state.running) btnStartPauseText.classList.add("btnTimerLabel--pause");
+      else btnStartPauseText.classList.add("btnTimerLabel--play");
+    }
+
+    function setSelectedBench(playerId){
+      state.selectedBenchPlayerId = playerId;
+
+      // update bench selection visuals (bolinhas)
+      document.querySelectorAll("#benchRow .bolinha").forEach(ch=>{
+        ch.classList.remove("selectMode");
+      });
+      if(playerId){
+        const chip = document.querySelector(`#benchRow .bolinha[data-player-id="${playerId}"]`);
+        if(chip) chip.classList.add("selectMode");
+        selectedTagEl.style.display = "inline-flex";
+        selectedTagEl.textContent = "Selecionado: " + (getPlayer(playerId)?.name ?? "—");
+      }else{
+        selectedTagEl.style.display = "none";
+      }
+    }
+
+    function isMatchFinished(){
+      return state.started && state.elapsedMs >= state.totalLenMs;
+    }
+
+    /* =========================
+       Game logic
+    ========================== */
+    function getPlayer(id){ return state.players.find(p=>p.id===id); }
+
+    function playerHasYellowCard(player){
+      if (!player || !player.events || !player.events.length) return false;
+      return player.events.some(function(e){
+        return e.type === "GAME_EVENT" && e.eventType && String(e.eventType).toLowerCase().indexOf("amarelo") >= 0;
+      });
+    }
+
+    function appendYellowCardBadgeIfNeeded(wrapEl, player){
+      if (!playerHasYellowCard(player)) return;
+      const b = document.createElement("span");
+      b.className = "yellowCardBadge";
+      b.title = "Cartão amarelo";
+      b.setAttribute("aria-label", "Cartão amarelo");
+      wrapEl.appendChild(b);
+    }
+
+    function collectEvents(){
+      const all = [];
+      for(const p of state.players){
+        for(const e of p.events){
+          all.push({ ...e, playerId: p.id });
+        }
+      }
+      all.sort((a,b)=>a.atMs-b.atMs);
+      return all;
+    }
+
+    function logEvent(type, playerId, posId, extra){
+      const p = getPlayer(playerId);
+      if(!p) return;
+      const atMs = state.elapsedMs;
+      const ev = { type: type, atMs: atMs, posId: posId };
+      ev.minuteLabel = matchMsToLabel(atMs);
+      ev.matchTimeLabel = matchMsToLabel(atMs);
+      if (extra && extra.durationMs != null) ev.durationMs = extra.durationMs;
+      if (extra && extra.eventType) ev.eventType = String(extra.eventType);
+      p.events.push(ev);
+      renderLog();
+      if (state.running && !state.matchEnded) scheduleDebouncedLiveSync();
+    }
+
+    function openQuickEventModal(){
+      if (!eventOverlay || !eventPlayerEl || !eventTypeEl) return;
+      if (!state.started || state.matchEnded) return;
+      eventPlayerEl.innerHTML = "";
+      state.players.forEach(function(p){
+        var opt = document.createElement("option");
+        opt.value = p.id;
+        opt.textContent = "#" + (p.numero != null ? p.numero : "-") + " - " + (p.name || p.id);
+        eventPlayerEl.appendChild(opt);
+      });
+      eventTypeEl.selectedIndex = 0;
+      if (eventQuickErrEl) eventQuickErrEl.textContent = "";
+      eventOverlay.style.display = "flex";
+    }
+
+    function closeQuickEventModal(){
+      if (eventOverlay) eventOverlay.style.display = "none";
+      if (eventQuickErrEl) eventQuickErrEl.textContent = "";
+    }
+
+    function saveQuickEvent(){
+      if (!eventPlayerEl || !eventTypeEl) return;
+      var playerId = eventPlayerEl.value;
+      var eventType = (eventTypeEl.value || "").trim();
+      if (!playerId || !eventType) {
+        if (eventQuickErrEl) eventQuickErrEl.textContent = "Selecione atleta e evento.";
+        return;
+      }
+      var currentPos = Object.keys(state.posToPlayer).find(function(k){ return state.posToPlayer[k] === playerId; }) || "";
+      logEvent("GAME_EVENT", playerId, currentPos, { eventType: eventType });
+      closeQuickEventModal();
+      renderPositions();
+      renderBench();
+    }
+
+    var fieldYellowShortcutChip = null;
+    var fieldYellowShortcutOutsideBound = null;
+
+    function dismissFieldYellowShortcut(){
+      if (fieldYellowShortcutOutsideBound) {
+        document.removeEventListener("pointerdown", fieldYellowShortcutOutsideBound, true);
+        fieldYellowShortcutOutsideBound = null;
+      }
+      if (!fieldYellowShortcutChip) return;
+      var prev = fieldYellowShortcutChip;
+      fieldYellowShortcutChip = null;
+      var w = prev.querySelector(".fieldYellowShortcut");
+      if (w) w.remove();
+    }
+
+    function showFieldYellowCardShortcut(chip, playerId, posId){
+      dismissFieldYellowShortcut();
+      fieldYellowShortcutChip = chip;
+      var wrap = document.createElement("div");
+      wrap.className = "fieldYellowShortcut";
+      var btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "fieldYellowShortcutBtn";
+      btn.setAttribute("aria-label", "Registrar cartão amarelo para este atleta");
+      var card = document.createElement("span");
+      card.className = "fieldYellowShortcutCard";
+      card.setAttribute("aria-hidden", "true");
+      var lbl = document.createElement("span");
+      lbl.className = "fieldYellowShortcutLbl";
+      lbl.textContent = "Cartão amarelo";
+      btn.appendChild(card);
+      btn.appendChild(lbl);
+      btn.addEventListener("click", function(ev){
+        ev.stopPropagation();
+        ev.preventDefault();
+        logEvent("GAME_EVENT", playerId, posId || "", { eventType: "Cartão amarelo" });
+        dismissFieldYellowShortcut();
+        renderPositions();
+        renderBench();
+      });
+      wrap.appendChild(btn);
+      chip.appendChild(wrap);
+      if (navigator.vibrate) {
+        try { navigator.vibrate(18); } catch (err) { /* ignore */ }
+      }
+      setTimeout(function(){
+        function outerBound(pe){
+          if (!fieldYellowShortcutChip) return;
+          if (chip.contains(pe.target)) return;
+          dismissFieldYellowShortcut();
+        }
+        fieldYellowShortcutOutsideBound = outerBound;
+        document.addEventListener("pointerdown", outerBound, true);
+      }, 380);
+    }
+
+    function beginFieldYellowCardHold(ev, chip, playerId, posId){
+      if (ev.button != null && ev.button !== 0) return;
+      if (!state.started || state.matchEnded) return;
+
+      var holdMs = 1500;
+      var moveThresh = 14;
+      var holdTimer = null;
+      var startX = ev.clientX;
+      var startY = ev.clientY;
+      var pid = ev.pointerId;
+      var moved = false;
+
+      function clearHold(){
+        if (holdTimer) {
+          clearTimeout(holdTimer);
+          holdTimer = null;
+        }
+        document.removeEventListener("pointermove", onMove);
+        document.removeEventListener("pointerup", onEnd);
+        document.removeEventListener("pointercancel", onEnd);
+      }
+
+      function onMove(e){
+        if (e.pointerId !== pid) return;
+        var dx = e.clientX - startX;
+        var dy = e.clientY - startY;
+        if (dx * dx + dy * dy > moveThresh * moveThresh) {
+          moved = true;
+          clearHold();
+        }
+      }
+
+      function onEnd(e){
+        if (e.pointerId !== pid) return;
+        clearHold();
+      }
+
+      document.addEventListener("pointermove", onMove, { passive: true });
+      document.addEventListener("pointerup", onEnd);
+      document.addEventListener("pointercancel", onEnd);
+
+      holdTimer = setTimeout(function(){
+        clearHold();
+        if (moved) return;
+        if (state.draggingPlayerId === playerId && (state.dragFromPosId === posId || (state.dragFromPosId == null && posId == null))) {
+          state.draggingPlayerId = null;
+          state.dragFromPosId = null;
+        }
+        showFieldYellowCardShortcut(chip, playerId, posId || "");
+      }, holdMs);
+    }
+
+    function playerOut(playerId, posId){
+      const p = getPlayer(playerId);
+      if(!p || !p.onField) return;
+
+      const last = p.stints[p.stints.length - 1];
+      var dur = null;
+      if(last && last.outMs == null){
+        last.outMs = state.elapsedMs;
+        dur = state.elapsedMs - last.inMs;
+      }
+      p.onField = false;
+      logEvent("OUT", playerId, posId, dur != null ? { durationMs: dur } : {});
+    }
+
+    /** Intervalo: esvazia a quadra (todos ao banco), depois o técnico remonta o 5 para o 2º tempo. */
+    function clearFieldAllPlayersToBench(){
+      const keys = Object.keys(state.posToPlayer);
+      for (let i = 0; i < keys.length; i++) {
+        const posId = keys[i];
+        const pid = state.posToPlayer[posId];
+        if (pid) {
+          playerOut(pid, posId);
+          state.posToPlayer[posId] = null;
+        }
+      }
+      setSelectedBench(null);
+    }
+
+    function beginSecondHalfAndResume(){
+      if (!state.started || state.matchEnded || !state.awaitingSecondHalfKickoff) return;
+      clearFieldAllPlayersToBench();
+      state.elapsedMs = Math.min(state.elapsedMs, state.totalLenMs);
+      if (state.elapsedMs < state.halfLenMs) state.elapsedMs = state.halfLenMs;
+      state.awaitingSecondHalfKickoff = false;
+      state.running = true;
+      state.lastTick = performance.now();
+      renderPositions();
+      renderBench();
+      renderLog();
+      updateFilledUI();
+      updateTimersUI();
+      scheduleDebouncedLiveSync(true);
+      saveCampinState();
+    }
+
+    function playerIn(playerId, posId){
+      const p = getPlayer(playerId);
+      if(!p) return;
+
+      // open new stint
+      p.stints.push({ inMs: state.elapsedMs, outMs: null, posId });
+      p.onField = true;
+      logEvent("IN", playerId, posId);
+    }
+
+    /** Só atualiza a posição tática do período atual — não zera tempo (troca entre jogadores em campo). */
+    function updateOpenStintPosId(playerId, newPosId){
+      const p = getPlayer(playerId);
+      if (!p || !p.stints || !p.stints.length) return;
+      const last = p.stints[p.stints.length - 1];
+      if (last && last.outMs == null) last.posId = newPosId;
+    }
+
+    function placePlayerIntoPosition(playerId, posId){
+      const fromEntry = Object.entries(state.posToPlayer).find(function(kv){ return kv[1] === playerId; });
+      const fromPos = fromEntry ? fromEntry[0] : null;
+      const occupant = state.posToPlayer[posId];
+
+      if (fromPos === posId) return;
+
+      if (fromPos && occupant && occupant !== playerId) {
+        state.posToPlayer[posId] = playerId;
+        state.posToPlayer[fromPos] = occupant;
+        if (state.started) {
+          updateOpenStintPosId(playerId, posId);
+          updateOpenStintPosId(occupant, fromPos);
+        }
+        renderAll();
+        if (state.running && !state.matchEnded) scheduleDebouncedLiveSync();
+        return;
+      }
+
+      if (fromPos && !occupant) {
+        state.posToPlayer[fromPos] = null;
+        state.posToPlayer[posId] = playerId;
+        if (state.started) updateOpenStintPosId(playerId, posId);
+        renderAll();
+        if (state.running && !state.matchEnded) scheduleDebouncedLiveSync();
+        return;
+      }
+
+      if (!fromPos) {
+        if (occupant) {
+          state.posToPlayer[posId] = null;
+          if (state.started) playerOut(occupant, posId);
+          else {
+            const op = getPlayer(occupant);
+            if (op) op.onField = false;
+          }
+        }
+        state.posToPlayer[posId] = playerId;
+        if (state.started) playerIn(playerId, posId);
+        else {
+          const inc = getPlayer(playerId);
+          if (inc) inc.onField = true;
+        }
+        renderAll();
+        return;
+      }
+    }
+
+    var liveSyncTimer = null;
+    var LIVE_SYNC_DEBOUNCE_MS = 3000;
+    /** True quando o próximo flush deve enviar mesmo com relógio pausado (ex.: após pausar ou intervalo). */
+    var liveFlushForce = false;
+
+    function scheduleDebouncedLiveSync(force){
+      if (isMagnusMode()) return;
+      if (force) liveFlushForce = true;
+      clearTimeout(liveSyncTimer);
+      liveSyncTimer = setTimeout(flushLiveSyncToSheets, LIVE_SYNC_DEBOUNCE_MS);
+    }
+
+    function flushLiveSyncImmediate(){
+      clearTimeout(liveSyncTimer);
+      liveSyncTimer = null;
+      flushLiveSyncToSheets();
+    }
+
+    function buildLiveSnapshotInner(){
+      var players = state.players.map(function(p){
+        return {
+          id: p.id,
+          name: p.name,
+          numero: p.numero,
+          totalMs: p.totalMs || 0,
+          onField: !!p.onField,
+          stints: p.stints || [],
+          currentStintMs: currentStintElapsedMs(p),
+          events: p.events || []
+        };
+      });
+      var events = [];
+      for (var pi = 0; pi < state.players.length; pi++) {
+        var pl = state.players[pi];
+        for (var ej = 0; ej < (pl.events || []).length; ej++) {
+          var e = pl.events[ej];
+          events.push({
+            type: e.type,
+            atMs: e.atMs,
+            minuteLabel: matchMsToLabel(e.atMs),
+            matchTimeLabel: matchMsToLabel(e.atMs),
+            playerId: pl.id,
+            playerName: pl.name,
+            number: pl.numero,
+            posId: e.posId,
+            eventType: e.eventType || null,
+            durationMs: e.durationMs
+          });
+        }
+      }
+      events.sort(function(a, b){ return a.atMs - b.atMs; });
+      var lastEvent = events.length ? events[events.length - 1] : null;
+      var goalsUs = 0, goalsThem = 0, foulsUs = 0;
+      for (var k = 0; k < events.length; k++) {
+        var ev = events[k];
+        if (ev.type !== "GAME_EVENT" || !ev.eventType) continue;
+        var et = String(ev.eventType).toLowerCase();
+        if (et === "gol") goalsUs++;
+        if (et === "gol adversário" || et === "gol adversario") goalsThem++;
+        if (et.indexOf("falta cometida") >= 0) foulsUs++;
+      }
+      return {
+        gameId: state.gameId,
+        teamName: state.teamName || "",
+        gameDatetimeISO: state.gameDatetimeISO || "",
+        running: state.running,
+        elapsedMs: state.elapsedMs,
+        totalLenMs: state.totalLenMs,
+        halfLenMs: state.halfLenMs,
+        matchEnded: state.matchEnded,
+        posToPlayer: state.posToPlayer,
+        positions: state.positions,
+        players: players,
+        events: events,
+        lastEvent: lastEvent,
+        scores: { us: goalsUs, them: goalsThem, foulsUs: foulsUs },
+        idealStintMinutes: 4
+      };
+    }
+
+    function buildCampinLivePayload(){
+      return {
+        gameId: state.gameId,
+        updatedAt: new Date().toISOString(),
+        status: state.matchEnded ? "ended" : "open",
+        teamName: state.teamName || "",
+        snapshot: buildLiveSnapshotInner()
+      };
+    }
+
+    function flushLiveSyncToSheets(){
+      var base = getBackendUrl();
+      if (!base || isMagnusMode()) return;
+      if (!state.gameId) return;
+      if (!state.started && !state.matchEnded) return;
+      var force = liveFlushForce;
+      liveFlushForce = false;
+      if (!state.matchEnded && !state.running && !force) return;
+      var payload = buildCampinLivePayload();
+      fetch(base + "/games/live", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      }).catch(function(){});
+    }
+
+    var CAMPIN_GAME_KEY = "tutem_campin_game_in_progress";
+    var CAMPIN_STATE_KEY = "tutem_campin_saved_state";
+    function setGameInProgress(flag){
+      try { localStorage.setItem(CAMPIN_GAME_KEY, flag ? "1" : "0"); } catch(e) {}
+    }
+    function saveCampinState(){
+      if (!state.started || state.matchEnded) return;
+      try {
+        var payload = {
+          players: state.players.map(function(p){ return { id: p.id, name: p.name, numero: p.numero, photo: p.photo, totalMs: p.totalMs, onField: p.onField, stints: p.stints || [], events: p.events || [] }; }),
+          posToPlayer: state.posToPlayer,
+          elapsedMs: state.elapsedMs,
+          started: state.started,
+          running: state.running,
+          matchEnded: state.matchEnded,
+          gameDatetimeISO: state.gameDatetimeISO,
+          teamName: state.teamName,
+          note: state.note,
+          halfLenMs: state.halfLenMs,
+          totalLenMs: state.totalLenMs,
+          handMode: state.handMode === "canhoto" ? "canhoto" : "destro",
+          gameId: state.gameId || null,
+          awaitingSecondHalfKickoff: !!state.awaitingSecondHalfKickoff
+        };
+        localStorage.setItem(CAMPIN_STATE_KEY, JSON.stringify(payload));
+      } catch(e) {}
+    }
+    function restoreCampinState(){
+      try {
+        var raw = localStorage.getItem(CAMPIN_STATE_KEY);
+        if (!raw) return false;
+        var payload = JSON.parse(raw);
+        if (!payload || !payload.players || !payload.players.length) return false;
+        if (payload.matchEnded === true) {
+          try {
+            localStorage.removeItem(CAMPIN_GAME_KEY);
+            localStorage.removeItem(CAMPIN_STATE_KEY);
+          } catch (e2) {}
+          return false;
+        }
+        state.players = payload.players.map(function(s){
+          var num = s.numero != null ? (typeof s.numero === "number" ? s.numero : parseInt(s.numero, 10)) : 0;
+          var numOk = isNaN(num) ? 0 : num;
+          return {
+            id: s.id,
+            name: s.name || "",
+            numero: numOk,
+            photo: resolvePhotoUrl(s.photo, numOk || 1),
+            totalMs: s.totalMs || 0,
+            onField: !!s.onField,
+            stints: s.stints || [],
+            events: s.events || []
+          };
+        });
+        state.posToPlayer = payload.posToPlayer || { gk: null, fix: null, alaL: null, alaR: null, pivo: null };
+        state.elapsedMs = payload.elapsedMs || 0;
+        state.started = !!payload.started;
+        state.running = !!payload.running;
+        state.matchEnded = !!payload.matchEnded;
+        state.gameDatetimeISO = payload.gameDatetimeISO || "";
+        state.teamName = payload.teamName || "";
+        state.note = payload.note || "";
+        if (payload.halfLenMs > 0) state.halfLenMs = payload.halfLenMs;
+        if (payload.totalLenMs > 0) state.totalLenMs = payload.totalLenMs;
+        if (state.halfLenMs > 0 && (!payload.totalLenMs || payload.totalLenMs <= 0))
+          state.totalLenMs = 2 * state.halfLenMs;
+        state.handMode = payload.handMode === "canhoto" ? "canhoto" : "destro";
+        state.gameId = payload.gameId || null;
+        state.awaitingSecondHalfKickoff = !!payload.awaitingSecondHalfKickoff;
+        if (state.started && !state.gameId) {
+          state.gameId = (typeof crypto !== "undefined" && crypto.randomUUID) ? crypto.randomUUID() : ("game-" + Date.now());
+        }
+        state.configured = true;
+        if (setupOverlay) setupOverlay.style.display = "none";
+        var dt = new Date(state.gameDatetimeISO);
+        if (gameDatetimeSmallEl) gameDatetimeSmallEl.textContent = isFinite(dt.getTime()) ? dt.toLocaleString("pt-BR") : "—";
+        updatePeriodRulesKbd();
+        updateCampinTeamTag();
+        renderAll();
+        updateFilledUI();
+        if (state.running) { state.lastTick = performance.now(); tick(); }
+        return true;
+      } catch(e) { return false; }
+    }
+
+    function startOrToggle(){
+      if(!state.started){
+        // start match
+        state.started = true;
+        setGameInProgress(true);
+        state.running = true;
+        state.elapsedMs = 0;
+        state.lastTick = performance.now();
+        state.awaitingSecondHalfKickoff = false;
+
+        // register initial IN events (already handled if you placed players)
+        // But we only want events from substitutions after start?
+        // You requested log of leaving/returning; we'll keep all IN/OUT, including pre-start placements:
+        // To keep it sane: we will CLEAR events/stints and re-open stints at kickoff for current on-field.
+        resetStintsAtKickoff();
+
+        btnStartPauseText.textContent = "Pausar";
+        updateFilledUI();
+        tick();
+        saveCampinState();
+        scheduleDebouncedLiveSync();
+      }else{
+        // toggle pause — força envio para o dash refletir pausa
+        state.running = !state.running;
+        if(state.running){
+          state.lastTick = performance.now();
+        }
+        btnStartPauseText.textContent = state.running ? "Pausar" : "Retomar";
+        updateFilledUI();
+        updateTimersUI();
+        scheduleDebouncedLiveSync(true);
+      }
+    }
+
+    function resetStintsAtKickoff(){
+      if (!state.gameId) {
+        state.gameId = (typeof crypto !== "undefined" && crypto.randomUUID) ? crypto.randomUUID() : ("game-" + Date.now());
+      }
+      // wipe existing stints/events and start fresh at 0 with whoever is on the field
+      for(const p of state.players){
+        p.stints = [];
+        p.events = [];
+        p.totalMs = 0;
+        p.onField = false;
+      }
+      // mark current on-field as IN at 0
+      for(const [posId, pid] of Object.entries(state.posToPlayer)){
+        if(pid){
+          const p = getPlayer(pid);
+          if(!p) continue;
+          p.onField = true;
+          p.stints.push({ inMs: 0, outMs: null, posId });
+          p.events.push({ type:"IN", atMs: 0, posId });
+        }
+      }
+      renderLog();
+      renderBench();
+      renderPositions();
+    }
+
+    function endMatch(){
+      if(!state.started) return;
+
+      var endedBeforeFullTime = state.elapsedMs < state.totalLenMs;
+
+      // ensure paused and close open stints at final time
+      state.running = false;
+      state.elapsedMs = Math.min(state.elapsedMs, state.totalLenMs);
+
+      for(const [posId, pid] of Object.entries(state.posToPlayer)){
+        if(pid){
+          const p = getPlayer(pid);
+          const last = p?.stints?.[p.stints.length-1];
+          if(last && last.outMs == null){
+            last.outMs = state.elapsedMs;
+            p.onField = false;
+            p.events.push({ type:"OUT", atMs: state.elapsedMs, posId });
+          }
+        }
+      }
+
+      state.matchEnded = true;
+      state.awaitingSecondHalfKickoff = false;
+      setGameInProgress(false);
+      try { localStorage.removeItem(CAMPIN_STATE_KEY); } catch(e) {}
+      updateTimersUI();
+      renderLog();
+      flushLiveSyncImmediate();
+      showReport();
+      if (endedBeforeFullTime && typeof tutemCampinUnfinished !== "undefined" && tutemCampinUnfinished.append) {
+        try {
+          var sheetsPayloadEarly = buildCampinSheetsGamePayload();
+          tutemCampinUnfinished.append({
+            storeId: String(sheetsPayloadEarly.gameId || "game") + "_" + Date.now(),
+            savedAt: new Date().toISOString(),
+            teamName: state.teamName || "",
+            gameDatetimeISO: state.gameDatetimeISO || "",
+            elapsedMs: state.elapsedMs,
+            totalLenMs: state.totalLenMs,
+            sheetSynced: false,
+            lastError: null,
+            sheetsPayload: sheetsPayloadEarly
+          });
+        } catch (eEarly) { /* ignore quota / parse */ }
+      }
+      saveGameToSheets();
+      updateFilledUI();
+    }
+
+    function showReport(){
+      reportPanel.style.display = "block";
+
+      const dt = new Date(state.gameDatetimeISO);
+      const dtText = isFinite(dt.getTime())
+        ? dt.toLocaleString("pt-BR")
+        : (state.gameDatetimeISO || "—");
+
+      const meta = document.createElement("div");
+      meta.className = "reportMeta";
+      meta.innerHTML = `
+        <div class="left">
+          <h3>${state.teamName ? escapeHtml(state.teamName) : "Partida"}</h3>
+          <p><b>Data/hora:</b> ${escapeHtml(dtText)}${state.note ? " • <b>Obs.:</b> " + escapeHtml(state.note) : ""}</p>
+        </div>
+        <div class="hint">
+          <span class="tag">Duração: 2×20:00</span>
+          <span class="tag">Fim em: ${matchMsToLabel(state.elapsedMs)}</span>
+        </div>
+      `;
+
+      const table = document.createElement("table");
+      table.innerHTML = `
+        <thead>
+          <tr>
+            <th style="width:200px;">Jogador</th>
+            <th style="width:120px;">Tempo em quadra</th>
+            <th style="width:120px;">Tempo no banco</th>
+            <th style="width:200px;">Tempo por posição</th>
+            <th>Permanências (por entrada)</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      `;
+
+      const tbody = table.querySelector("tbody");
+
+      const playersSorted = [...state.players].sort((a,b)=>b.totalMs - a.totalMs);
+      for(const p of playersSorted){
+        const tr = document.createElement("tr");
+
+        const tdName = document.createElement("td");
+        const entriesN = (p.stints || []).length;
+        tdName.innerHTML = `
+          <div style="display:flex;align-items:center;gap:10px;">
+            <div class="avatar" style="width:32px;height:32px;"><img src="${p.photo}" alt="${escapeHtml(p.name)}"/></div>
+            <div style="min-width:0;">
+              <div style="font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(p.name)}</div>
+              <div style="color:rgba(255,255,255,.6);font-size:11px;">${entriesN} entrada(s) registrada(s)</div>
+            </div>
+          </div>
+        `;
+
+        const tdTime = document.createElement("td");
+        tdTime.style.fontVariantNumeric = "tabular-nums";
+        tdTime.style.fontWeight = "800";
+        tdTime.textContent = msToClock(p.totalMs);
+
+        const tdBench = document.createElement("td");
+        tdBench.style.fontVariantNumeric = "tabular-nums";
+        tdBench.style.fontWeight = "750";
+        tdBench.textContent = msToClock(Math.max(0, state.elapsedMs - p.totalMs));
+
+        const tdPos = document.createElement("td");
+        tdPos.className = "eventsCell";
+        tdPos.style.fontSize = "12px";
+        tdPos.style.lineHeight = "1.35";
+        tdPos.textContent = positionBreakdownSummaryText(p);
+
+        const tdEv = document.createElement("td");
+        tdEv.className = "eventsCell";
+        tdEv.innerHTML = formatPlayerEvents(p);
+
+        tr.appendChild(tdName);
+        tr.appendChild(tdTime);
+        tr.appendChild(tdBench);
+        tr.appendChild(tdPos);
+        tr.appendChild(tdEv);
+        tbody.appendChild(tr);
+      }
+
+      reportBody.innerHTML = "";
+      reportBody.appendChild(meta);
+      reportBody.appendChild(table);
+
+      // scroll to report
+      reportPanel.scrollIntoView({ behavior:"smooth", block:"start" });
+    }
+
+    function formatPlayerEvents(p){
+      var stints = p.stints || [];
+      var gameEvents = (p.events || []).filter(function(e){ return e.type === "GAME_EVENT"; });
+      if(stints.length === 0 && gameEvents.length === 0) return `<span style="color:rgba(255,255,255,.55)">—</span>`;
+
+      const chunks = [];
+      for (let i = 0; i < stints.length; i++) {
+        chunks.push(`<div style="margin-bottom:6px;">• ${escapeHtml(formatStintLine(stints[i], i))}</div>`);
+      }
+      for (let j = 0; j < gameEvents.length; j++) {
+        var ge = gameEvents[j];
+        chunks.push(`<div style="margin-bottom:6px;">• ${escapeHtml((ge.eventType || "Evento") + " em " + matchMsToLabel(ge.atMs || 0))}</div>`);
+      }
+      return chunks.join("");
+    }
+
+    function escapeHtml(s){
+      return String(s).replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+    }
+
+    /* =========================
+       Timer loop
+    ========================== */
+    function tick(){
+      if(!state.started) return;
+
+      if(state.running){
+        const now = performance.now();
+        const dt = now - state.lastTick;
+        state.lastTick = now;
+
+        const prevElapsed = state.elapsedMs;
+        state.elapsedMs = Math.min(state.totalLenMs, state.elapsedMs + dt);
+
+        // add dt to every on-field player totalMs
+        for(const pid of Object.values(state.posToPlayer)){
+          if(pid){
+            const p = getPlayer(pid);
+            if(p) p.totalMs += dt;
+          }
+        }
+
+        // halftime auto-pause no fim do 1º tempo
+        if(prevElapsed < state.halfLenMs && state.elapsedMs >= state.halfLenMs){
+          state.running = false;
+          state.awaitingSecondHalfKickoff = true;
+          updateFilledUI();
+          scheduleDebouncedLiveSync(true);
+        }
+
+        // end auto
+        if(state.elapsedMs >= state.totalLenMs){
+          endMatch();
+          return;
+        }
+      }
+
+      updateTimersUI();
+      requestAnimationFrame(tick);
+    }
+
+    /* =========================
+       Events: Setup + Buttons
+    ========================== */
+    btnStartPause.addEventListener("click", ()=>{
+      if (state.started && state.awaitingSecondHalfKickoff) {
+        beginSecondHalfAndResume();
+        return;
+      }
+      startOrToggle();
+    });
+
+    const btnFullscreen = document.getElementById("btnFullscreen");
+    function campinFullscreenActive(){
+      return !!(document.fullscreenElement || document.webkitFullscreenElement);
+    }
+    function updateFullscreenButtonUI(){
+      if (!btnFullscreen) return;
+      const on = campinFullscreenActive();
+      const label = btnFullscreen.querySelector(".btnFsLabel");
+      if (label) label.textContent = on ? "Sair da tela cheia" : "Tela cheia";
+      btnFullscreen.setAttribute("aria-label", on ? "Sair da tela cheia" : "Entrar em tela cheia");
+      btnFullscreen.title = on ? "Sair da tela cheia" : "Tela cheia";
+    }
+    function toggleCampinFullscreen(){
+      if (campinFullscreenActive()) {
+        if (document.exitFullscreen) document.exitFullscreen().catch(function(){});
+        else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
+      } else {
+        const root = document.documentElement;
+        if (root.requestFullscreen) root.requestFullscreen().catch(function(){});
+        else if (root.webkitRequestFullscreen) root.webkitRequestFullscreen();
+      }
+    }
+    if (btnFullscreen) btnFullscreen.addEventListener("click", toggleCampinFullscreen);
+    document.addEventListener("fullscreenchange", updateFullscreenButtonUI);
+    document.addEventListener("webkitfullscreenchange", updateFullscreenButtonUI);
+    updateFullscreenButtonUI();
+
+    const confirmEndOverlay = document.getElementById("confirmEndOverlay");
+    const btnConfirmEndCancel = document.getElementById("btnConfirmEndCancel");
+    const btnConfirmEndOk = document.getElementById("btnConfirmEndOk");
+    const eventOverlay = document.getElementById("eventOverlay");
+    const eventPlayerEl = document.getElementById("eventPlayer");
+    const eventTypeEl = document.getElementById("eventType");
+    const eventQuickErrEl = document.getElementById("eventQuickErr");
+    const btnEventCancel = document.getElementById("btnEventCancel");
+    const btnEventSave = document.getElementById("btnEventSave");
+
+    btnEnd.addEventListener("click", ()=>{
+      if(!state.started) return;
+      confirmEndOverlay.style.display = "flex";
+    });
+
+    btnConfirmEndCancel.addEventListener("click", ()=>{
+      confirmEndOverlay.style.display = "none";
+    });
+
+    btnConfirmEndOk.addEventListener("click", ()=>{
+      confirmEndOverlay.style.display = "none";
+      endMatch();
+    });
+    if (btnQuickEvent) btnQuickEvent.addEventListener("click", openQuickEventModal);
+    if (btnEventCancel) btnEventCancel.addEventListener("click", closeQuickEventModal);
+    if (btnEventSave) btnEventSave.addEventListener("click", saveQuickEvent);
+
+    btnSetupContinue.addEventListener("click", ()=>{
+      const iso = dtGameEl.value ? new Date(dtGameEl.value).toISOString() : new Date().toISOString();
+      const opponentOrTrainingName = (teamNameEl.value || "").trim();
+      if (!opponentOrTrainingName) {
+        alert("Informe o nome do time adversário / treino para iniciar o jogo.");
+        if (teamNameEl) teamNameEl.focus();
+        return;
+      }
+      state.gameDatetimeISO = iso;
+      state.teamName = opponentOrTrainingName;
+      state.note = noteEl.value.trim();
+      let hm = halfRuleEl ? parseInt(halfRuleEl.value, 10) : 20;
+      if (!isFinite(hm) || hm < 5) hm = 20;
+      if (hm > 45) hm = 45;
+      state.halfLenMs = hm * MIN;
+      state.totalLenMs = 2 * hm * MIN;
+
+      setupOverlay.style.display = "none";
+
+      const dt = new Date(state.gameDatetimeISO);
+      gameDatetimeSmallEl.textContent = isFinite(dt.getTime()) ? dt.toLocaleString("pt-BR") : "—";
+      updateTimersUI();
+      updatePeriodRulesKbd();
+      updateCampinTeamTag();
+
+      openPlayerSelectUI();
+    });
+
+    if (btnToggleDurationEdit && durationPopEl) {
+      btnToggleDurationEdit.addEventListener("click", function(){
+        const open = !durationPopEl.classList.contains("is-open");
+        durationPopEl.classList.toggle("is-open", open);
+        btnToggleDurationEdit.setAttribute("aria-expanded", open ? "true" : "false");
+        if (open) {
+          syncEditingHalf = state.elapsedMs < state.halfLenMs ? 1 : 2;
+          ensureSyncElapsedOptions();
+          ensureSyncElapsedSecondsOptions();
+          updateSyncHalfTabsUI();
+          syncElapsedSelectFromState();
+          updateDurationPopSyncEnabled();
+        }
+      });
+    }
+    if (btnApplySyncElapsed) btnApplySyncElapsed.addEventListener("click", applySyncElapsedFromSelect);
+
+    var syncHalf1Btn = document.getElementById("syncHalf1Btn");
+    var syncHalf2Btn = document.getElementById("syncHalf2Btn");
+    if (syncHalf1Btn) syncHalf1Btn.addEventListener("click", function(){
+      if (syncHalf1Btn.disabled) return;
+      syncEditingHalf = 1;
+      updateSyncHalfTabsUI();
+      syncElapsedSelectFromState();
+    });
+    if (syncHalf2Btn) syncHalf2Btn.addEventListener("click", function(){
+      if (syncHalf2Btn.disabled) return;
+      syncEditingHalf = 2;
+      updateSyncHalfTabsUI();
+      syncElapsedSelectFromState();
+    });
+
+    if (btnPlayerSelectConfirm) btnPlayerSelectConfirm.addEventListener("click", confirmPlayerSelection);
+    if (btnPickAll) btnPickAll.addEventListener("click", function(){
+      if (!playerSelectListEl) return;
+      playerSelectListEl.querySelectorAll("input[type=checkbox]").forEach(function(i){ i.checked = true; });
+    });
+    if (btnPickNone) btnPickNone.addEventListener("click", function(){
+      if (!playerSelectListEl) return;
+      playerSelectListEl.querySelectorAll("input[type=checkbox]").forEach(function(i){ i.checked = false; });
+    });
+
+    const btnCampinCatPro = document.getElementById("btnCampinCatPro");
+    const btnCampinCatSub20 = document.getElementById("btnCampinCatSub20");
+    if (btnCampinCatPro) btnCampinCatPro.addEventListener("click", function(){
+      campinRosterCategoriaFilter = ROSTER_CATEGORIA_PRO;
+      buildPlayerSelectList();
+    });
+    if (btnCampinCatSub20) btnCampinCatSub20.addEventListener("click", function(){
+      campinRosterCategoriaFilter = ROSTER_CATEGORIA_SUB20;
+      buildPlayerSelectList();
+    });
+
+    const btnHandDestro = document.getElementById("btnHandDestro");
+    const btnHandCanhoto = document.getElementById("btnHandCanhoto");
+    if (btnHandDestro) btnHandDestro.addEventListener("click", function(){
+      state.handMode = "destro";
+      updateHandModeButtons();
+      applyMainActionsHandMode();
+    });
+    if (btnHandCanhoto) btnHandCanhoto.addEventListener("click", function(){
+      state.handMode = "canhoto";
+      updateHandModeButtons();
+      applyMainActionsHandMode();
+    });
+
+    function goToMenu(){
+      if (state.started && !state.matchEnded) {
+        if (typeof alert === "function") alert("Encerre o jogo antes de sair. Use o botão \"Encerrar\" e confirme.");
+        return;
+      }
+      window.location.href = "../index.html";
+    }
+
+    if (btnBackToMenu) btnBackToMenu.addEventListener("click", goToMenu);
+
+    btnNewGame.addEventListener("click", ()=>{
+      goToMenu();
+    });
+
+    // Drop area: arrastar jogador da quadra para as reservas (remover da posição)
+    const reservasStrip = document.getElementById("reservasStrip");
+    reservasStrip.addEventListener("dragover", (e)=>{ e.preventDefault(); e.dataTransfer.dropEffect = "move"; });
+    reservasStrip.addEventListener("drop", (e)=>{
+      e.preventDefault();
+      const playerId = e.dataTransfer.getData("text/playerId");
+      const fromPosId = e.dataTransfer.getData("text/fromPosId");
+      if(!playerId) return;
+
+      const currentPos = Object.entries(state.posToPlayer).find(([k,v])=>v===playerId)?.[0];
+      const posId = currentPos || fromPosId;
+      if(posId && state.posToPlayer[posId] === playerId){
+        state.posToPlayer[posId] = null;
+        if(state.started){
+          playerOut(playerId, posId);
+        }else{
+          const p = getPlayer(playerId);
+          if(p) p.onField = false;
+        }
+        renderAll();
+      }
+    });
+
+    /* Arraste por toque (mobile): ao soltar, verifica onde caiu e coloca/remove jogador */
+    document.addEventListener("pointermove", (e)=>{
+      if(state.draggingPlayerId) e.preventDefault();
+    }, { passive: false });
+
+    function handlePointerUp(e){
+      if(!state.draggingPlayerId) return;
+      const x = e.clientX;
+      const y = e.clientY;
+      const target = document.elementFromPoint(x, y);
+      const slotRing = target && target.closest && target.closest(".slotRing");
+      const reservas = target && target.closest && target.closest("#reservasStrip");
+      const playerId = state.draggingPlayerId;
+      const fromPosId = state.dragFromPosId;
+      state.draggingPlayerId = null;
+      state.dragFromPosId = null;
+
+      if(slotRing && slotRing.dataset.posId){
+        placePlayerIntoPosition(playerId, slotRing.dataset.posId);
+      }else if(reservas && fromPosId && state.posToPlayer[fromPosId] === playerId){
+        state.posToPlayer[fromPosId] = null;
+        if(state.started) playerOut(playerId, fromPosId);
+        else { const p = getPlayer(playerId); if(p) p.onField = false; }
+        renderAll();
+      }
+    }
+    document.addEventListener("pointerup", handlePointerUp);
+    document.addEventListener("pointercancel", handlePointerUp);
+
+    /* =========================
+       Init
+    ========================== */
+    function renderAll(){
+      renderPositions();
+      renderBench();
+      renderLog();
+      updateTimersUI();
+      updateFilledUI();
+    }
+
+    function init(){
+      parseUrlParams();
+
+      if (state.gameDatetimeISO) {
+        setupOverlay.style.display = "none";
+        const dt = new Date(state.gameDatetimeISO);
+        gameDatetimeSmallEl.textContent = isFinite(dt.getTime()) ? dt.toLocaleString("pt-BR") : "—";
+        const local = new Date(dt.getTime() - dt.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+        dtGameEl.value = local;
+        if (teamNameEl) teamNameEl.value = state.teamName || "";
+      } else {
+        const now = new Date();
+        const tzOffset = now.getTimezoneOffset() * 60000;
+        dtGameEl.value = new Date(now - tzOffset).toISOString().slice(0, 16);
+      }
+
+      updateTimersUI();
+      if (!state.gameDatetimeISO) gameDatetimeSmallEl.textContent = "—";
+      updatePeriodRulesKbd();
+      updateCampinTeamTag();
+
+      const loadFn = isMagnusMode() ? loadPlayersFromMagnusLocal : loadPlayersFromSheets;
+      loadFn(function(){
+        var hadGame = false;
+        try { hadGame = localStorage.getItem(CAMPIN_GAME_KEY) === "1"; } catch(e) {}
+        if (hadGame && restoreCampinState()) {
+          applyMainActionsHandMode();
+          updateHandModeButtons();
+          return;
+        }
+        applyMainActionsHandMode();
+        updateHandModeButtons();
+        if (state.gameDatetimeISO) {
+          openPlayerSelectUI();
+        }
+        renderAll();
+      });
+    }
+
+    window.addEventListener("beforeunload", function(){
+      if (state.started && !state.matchEnded) saveCampinState();
+    });
+
+    function buildCampinSheetsGamePayload(){
+      var gameId = state.gameId || ((typeof crypto !== "undefined" && crypto.randomUUID) ? crypto.randomUUID() : ("game-" + Date.now()));
+      if (!state.gameId) state.gameId = gameId;
+      const logs = [];
+      for (const p of state.players) {
+        if (!p.events || !p.events.length) continue;
+        const gameStart = state.gameDatetimeISO ? new Date(state.gameDatetimeISO).getTime() : Date.now();
+        for (const ev of p.events) {
+          const atMs = ev.atMs || 0;
+          const eventTime = new Date(gameStart + atMs).toISOString();
+          const pos = state.positions.find(x => x.id === ev.posId);
+          const posLabel = pos ? pos.label : (ev.posId || "");
+          const row = {
+            type: ev.type,
+            atMs,
+            minuteLabel: matchMsToLabel(atMs),
+            timestamp: eventTime,
+            playerId: p.id,
+            playerName: p.name,
+            number: p.numero,
+            posId: ev.posId,
+            posLabel
+          };
+          if (ev.durationMs != null) row.durationMs = ev.durationMs;
+          if (ev.eventType) row.eventType = ev.eventType;
+          logs.push(row);
+        }
+      }
+      logs.sort((a, b) => a.atMs - b.atMs);
+
+      const minutesPerPlayer = state.players.map(p => ({
+        playerId: p.id,
+        name: p.name,
+        number: p.numero,
+        minutes: Math.round(p.totalMs / 60000 * 10) / 10
+      }));
+
+      const playerSummaries = state.players.map(function(p){
+        const stints = p.stints || [];
+        var detail = "";
+        for (var i = 0; i < stints.length; i++) {
+          if (i) detail += " | ";
+          detail += formatStintLine(stints[i], i);
+        }
+        var benchMs = Math.max(0, state.elapsedMs - (p.totalMs || 0));
+        return {
+          playerId: p.id,
+          name: p.name,
+          number: p.numero,
+          entryCount: stints.length,
+          totalMs: p.totalMs || 0,
+          totalOnFieldLabel: msToClock(p.totalMs || 0),
+          benchMs: benchMs,
+          benchLabel: msToClock(benchMs),
+          stintsDetailText: detail,
+          positionBreakdownText: positionBreakdownSummaryText(p)
+        };
+      });
+
+      return {
+        gameId,
+        datetime: state.gameDatetimeISO || new Date().toISOString(),
+        teamName: state.teamName || "",
+        note: state.note || "",
+        logs,
+        minutesPerPlayer,
+        playerSummaries,
+        playerPositionTimes: playerPositionTimesRowsForSheets()
+      };
+    }
+
+    function saveGameToSheets(){
+      const base = getBackendUrl();
+      const payload = buildCampinSheetsGamePayload();
+      var gameId = payload.gameId;
+
+      // Magnus: não salvar no Sheets/backend. Mantém apenas local para não criar vínculo com planilha.
+      if (isMagnusMode()) {
+        try {
+          localStorage.setItem(campinLastGameLsKey(), JSON.stringify(payload));
+        } catch (e) {}
+        console.log("MAGNUS: jogo salvo localmente (sem Sheets).");
+        return;
+      }
+
+      if (!base) return;
+
+      fetch(base + "/games", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      }).then(r => r.json()).then(data => {
+        if (data && data.success) console.log("Jogo salvo no Sheets:", gameId);
+        else console.warn("Resposta ao salvar jogo:", data);
+      }).catch(err => console.warn("Erro ao salvar jogo no Sheets:", err));
+    }
+
+    init();
+  </script>
+</body>
+</html>

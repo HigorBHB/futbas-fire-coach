@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0B0B0D" />
+  <title>ARES • Prontidão de Combate</title>
+  <link rel="icon" type="image/svg+xml" href="assets/ares-logo.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Oswald:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL@20..48,400..600,0..1&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/ares.css" />
+</head>
+<body>
+  <div id="boot" class="boot">
+    <img src="assets/ares-logo.svg" alt="" class="boot-logo" />
+    <div class="boot-bar"><span></span></div>
+  </div>
+
+  <section id="login" class="login" hidden>
+    <div class="login-inner">
+      <div class="login-logo"><img src="assets/ares-logo.svg" alt="ARES" /></div>
+      <h1 class="brand">ARES</h1>
+      <p class="disciplines">MMA • Muay Thai • Boxe • Jiu-Jitsu • Wrestling • Judô</p>
+
+      <form id="login-form" class="card login-card" autocomplete="on">
+        <label class="field">
+          <span class="field-label"><span class="ms">mail</span>E-mail</span>
+          <input id="login-email" type="email" autocomplete="username" required placeholder="fighter@spark.com" />
+        </label>
+        <label class="field">
+          <span class="field-label"><span class="ms">lock</span>Senha</span>
+          <input id="login-password" type="password" autocomplete="current-password" required placeholder="••••••••" />
+        </label>
+        <p id="login-error" class="form-error" hidden></p>
+        <button id="login-submit" type="submit" class="btn btn-crimson btn-xl">Entrar <span class="ms">arrow_forward</span></button>
+      </form>
+
+      <p class="login-foot">Combate • Pré e pós treino</p>
+    </div>
+  </section>
+
+  <div id="app" class="app" hidden>
+    <header class="topbar">
+      <button class="topbar-brand" data-nav="arena" type="button">
+        <img src="assets/ares-logo.svg" alt="" />
+        <span>
+          <strong>ARES</strong>
+          <small id="topbar-sub">Arena</small>
+        </span>
+      </button>
+      <div class="topbar-right">
+        <span id="topbar-date" class="topbar-date"></span>
+        <button id="btn-logout" class="icon-btn" type="button" title="Sair"><span class="ms">logout</span></button>
+      </div>
+    </header>
+
+    <main id="view" class="view"></main>
+
+    <nav class="bottomnav" id="bottomnav">
+      <button type="button" data-nav="arena"><span class="ms">swords</span>Arena</button>
+      <button type="button" data-nav="fighters"><span class="ms">sports_martial_arts</span>Lutadores</button>
+      <button type="button" data-nav="sessions"><span class="ms">event_note</span>Sessões</button>
+      <button type="button" data-nav="reports"><span class="ms">monitoring</span>Relatórios</button>
+    </nav>
+  </div>
+
+  <div id="toast" class="toast" hidden></div>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>

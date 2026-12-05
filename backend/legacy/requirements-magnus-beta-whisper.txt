@@ -1,0 +1,6 @@
+# Opcional: transcrição Magnus Beta (push-to-talk no app).
+# Instalar no mesmo venv do Flask, com ffmpeg disponível no PATH:
+#   pip install -r requirements.txt -r requirements-magnus-beta-whisper.txt
+#
+# Modelo padrão: base (variável de ambiente WHISPER_MODEL, ex.: tiny, small).
+openai-whisper>=20231117

@@ -1,0 +1,14 @@
+{
+  "projects": {
+    "default": "fire-coach"
+  },
+  "targets": {
+    "fire-coach": {
+      "hosting": {
+        "ares": [
+          "ares-combate"
+        ]
+      }
+    }
+  }
+}

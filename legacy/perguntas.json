@@ -1,0 +1,79 @@
+{
+  "pre": [
+    {
+      "tipo": "nota",
+      "texto": "Qualidade Total de Recuperação",
+      "opcoes": [],
+      "imagem": "pre/recupera.png",
+      "notaMin": 1,
+      "notaMax": 20
+    },
+    {
+      "tipo": "nota",
+      "texto": "Nível de fadiga",
+      "opcoes": [],
+      "imagem": "pre/fadiga.jpg",
+      "notaMin": 1,
+      "notaMax": 5
+    },
+    {
+      "tipo": "nota",
+      "texto": "Nível de sono",
+      "opcoes": [],
+      "imagem": "pre/sono.jpg",
+      "notaMin": 1,
+      "notaMax": 5
+    },
+    {
+      "tipo": "nota",
+      "texto": "Nível de dor",
+      "opcoes": [],
+      "imagem": "pre/dor.jpg",
+      "notaMin": 1,
+      "notaMax": 5
+    },
+    {
+      "tipo": "nota",
+      "texto": "Nível de estresse",
+      "opcoes": [],
+      "imagem": "pre/estresse.jpg",
+      "notaMin": 1,
+      "notaMax": 5
+    },
+    {
+      "tipo": "nota",
+      "texto": "Nível de humor",
+      "opcoes": [],
+      "imagem": "pre/humor.jpg",
+      "notaMin": 1,
+      "notaMax": 5
+    },
+    {
+      "tipo": "corpo",
+      "texto": "Pontos de dor",
+      "opcoes": [],
+      "imagem": null
+    },
+    {
+      "tipo": "checkbox",
+      "texto": "Pontos de dor articular",
+      "opcoes": ["1","2","3","4","5","6","7","8","9"],
+      "imagem": "pre/articula.png"
+    }
+  ],
+  "post": [
+    {
+      "tipo": "nota",
+      "texto": "Estado atual",
+      "opcoes": [],
+      "imagem": "pos/esforço.png",
+      "notaMax": 10
+    },
+    {
+      "tipo": "duracao",
+      "texto": "Quanto tempo de treino foi feito?",
+      "opcoes": [],
+      "imagem": null
+    }
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "hosting": {
+    "target": "ares",
+    "public": "combate",
+    "ignore": [
+      "firebase.json",
+      "**/.*",
+      "**/node_modules/**"
+    ]
+  }
+}
