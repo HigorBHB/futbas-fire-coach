@@ -1,18 +1,39 @@
-# Tutem — monitoramento de treinos
+# Fire Coach (Futbas) — Painel de Treino Digital para Futsal
 
-Sistema para treinos, jogadores e questionários (pré/pós). O **app em produção hoje** é o pacote **legado** (Jaraguá + Google Sheets). Código de **multi-tenant**, **Firestore** e APIs novas deve ficar em **`platform/`** e, no futuro, `backend/platform/`, sem misturar com o legado.
+Painel de treino digital para futsal: **gestão, planejamento e acompanhamento de sessões esportivas**, com cadastro de jogadores, questionários pré/pós-treino e sincronização com planilhas.
+
+Desenvolvido para a **Associação Desportiva Jaraguá (Jaraguá Futsal)** e usado pela **Seleção Brasileira de Futsal**.
+
+> Projeto da [SPARK Technology & Innovation](https://sparkoffuture.com/), startup de Jaraguá do Sul (SC) incubada no NOVALE Hub.
+
+- **Demo ao vivo:** https://futbas-frontend.onrender.com
+
+## O que o sistema faz
+
+- **Gestão de treinos e jogadores** — sessões, elencos e histórico
+- **Questionários pré/pós-treino** — coleta de respostas dos atletas
+- **Totem** — interface para uso no local de treino
+- **Sincronização com Google Sheets** — dados dos treinos espelhados em planilhas
+- **Módulo Combate (ARES)** — acompanhamento específico de combate
+
+## Stack
+
+- **Frontend:** JavaScript, HTML, CSS (app estático em `legacy/`)
+- **Backend:** Python, Flask
+- **Dados:** Google Sheets, Firebase / Firestore
+- **Deploy:** Render (`render.yaml`)
 
 ## Estrutura
 
 | Pasta | Função |
-|--------|--------|
-| `legacy/` | Frontend estático atual (`index.html`, `totem.html`, `js/`, `campin/`, `corpo/`, `jogadores.json`, `perguntas.json`) |
+|---|---|
+| `legacy/` | Frontend estático atual (`index.html`, `totem.html`, `js/`, jogadores e perguntas) |
 | `backend/legacy/` | API Flask + sincronização Google Sheets (`app.py`, `sheets_sync.py`) |
-| `platform/` | Espaço reservado para tenants, regras de plataforma e integração Firestore (ver `platform/README.md`) |
-| `docs/` | Deploy (`docs/deploy-render.md`), Firebase (`docs/firebase-setup.md`, `docs/firebase-firestore-rules.md`) |
-| `uploads/` | Fotos de jogadores servidas pelo backend (persistência no deploy conforme sua configuração) |
+| `combate/` | Módulo ARES |
+| `platform/` | Espaço para multi-tenant, Firestore e APIs novas |
+| `docs/` | Deploy (`docs/deploy-render.md`), Firebase (`docs/firebase-setup.md`) |
 
-Na raiz, `index.html` só **redireciona** para `legacy/index.html` para não quebrar links antigos à raiz do site.
+Na raiz, `index.html` só **redireciona** para `legacy/index.html` para não quebrar links antigos.
 
 ## Desenvolvimento local
 
@@ -39,9 +60,9 @@ Credenciais Google: veja `backend/legacy/README.md`. Login Firebase + Firestore 
 
 Resumo em [`docs/deploy-render.md`](docs/deploy-render.md): Web Service apontando para `backend/legacy/`, Static Site com **publish directory** `legacy`.
 
-## Requisitos Python na raiz
+## Atenção
 
-O arquivo `requirements.txt` na raiz espelha o do legado para quem instala a partir do clone na raiz; a fonte canônica é `backend/legacy/requirements.txt`.
+A senha de saída do questionário está como placeholder (`SUA_SENHA_AQUI`) em `legacy/js/screens/questionnaire.js`. Recoloque a senha original no seu ambiente local.
 
 ## Licença
 
